@@ -1,0 +1,363 @@
+{
+ "preset_id": "r2-agency-raw-vs-final",
+ "version": 2,
+ "style_name": "r2 raw-vs-final agency",
+ "style_instructions": "Full-screen 9:16 talking head, fast cuts (~0.8 s shots) with small punch-ins on emphasis words. Two-line stacked uppercase captions at mid-chest: line 1 small white heavy wide font building word by word, line 2 larger accent word(s) with vertical gradient, glow and drop shadow, popping in with a slight overshoot. Accent colour carries meaning: gold/yellow for the main idea, green for good/positive, red for bad/negative. Dark rounded UI cards (checklists, pills with red x or green check, stat card with counter and green area chart, white phone notification) slide/pop in under the captions. Once per video the whole frame shrinks into a phone mockup on a dark blurred backdrop. Zoom-blur and white-flash transitions on section changes. Punchy, slightly contrasty cool-neutral grade with boosted saturation. Dense UI SFX (clicks, pops, whooshes, risers, impacts). Voice-first mix around -14.5 LUFS.",
+ "references_used": [
+  "r2-ref1 (Final panel only)",
+  "r2-ref2 (Final panel only)",
+  "r2-ref3 (Final panel only)"
+ ],
+ "format": {
+  "aspect": "9:16",
+  "resolution": [
+   1080,
+   1920
+  ],
+  "fps": 30,
+  "source_fps": 24,
+  "codec": "h264 crf16 yuv420p, aac 256k"
+ },
+ "pace": {
+  "cuts_per_min_refs": [
+   36.4,
+   56.4,
+   57.5
+  ],
+  "cuts_per_min_median": 56.4,
+  "median_shot_s_refs": [
+   1.067,
+   0.75,
+   0.835
+  ],
+  "median_shot_s": 0.835,
+  "jump_cuts": "remove pauses >0.2 s and breaths; cut on sentence and clause ends; keep 40-60 ms lead before first syllable"
+ },
+ "punch_ins": {
+  "base_scale": 1.0,
+  "push_scale_range": [
+   1.06,
+   1.14
+  ],
+  "pop_scale": 1.1,
+  "pop_duration_s": 0.12,
+  "easing": "ease-out cubic for pops, linear slow push 1.00->1.06 over long shots",
+  "frequency": "about every second shot, always on the accent word",
+  "anchor": "face centre x, y = 0.45 H"
+ },
+ "captions": {
+  "font": "Inter Display Black, horizontally stretched x1.20 (wide heavy grotesk)",
+  "case": "UPPERCASE",
+  "line1": {
+   "size_px": 78,
+   "colour": "#FFFFFF",
+   "animation": "word-by-word build on word start time, 80 ms fade+rise 12 px"
+  },
+  "line2": {
+   "size_px": 118,
+   "colour": "accent vertical gradient",
+   "animation": "pop in on first word with ease-back overshoot 1.12 -> 1.0 over 160 ms",
+   "glow": "accent colour, radius 18 px, 45% opacity"
+  },
+  "line1_max_ratio_of_line2": 0.72,
+  "shadow": "black 60%, offset 0/6 px, blur 10 px",
+  "position": "stack centre at chin + 0.075 H, clamped to 0.47-0.70 H (refs 0.47-0.56 H)",
+  "max_width": 0.86,
+  "words_per_line": {
+   "line1": "1-3",
+   "line2": "1-3"
+  },
+  "accents": {
+   "main": [
+    "#FFDA56",
+    "#E49612"
+   ],
+   "positive": [
+    "#7CFF6B",
+    "#18C93A"
+   ],
+   "negative": [
+    "#FF5A5A",
+    "#D61F2C"
+   ]
+  },
+  "keyword_rule": "the payoff word or phrase of each sentence goes on line 2; colour by meaning (gold default, green good, red bad)"
+ },
+ "ui_cards": {
+  "style": "dark rounded rects #141416 at 88% with 1 px white 12% border, radius 26 px, inter semibold white text, shadow",
+  "types_used": {
+   "week_tracker": "7 day tiles filling with green check / red x per beat (motivation varies)",
+   "pills": "stacked dark pills with red x icons for the 'don't' list, each pops with SFX",
+   "stat_card": "counter 0->365 hrs + green area chart, shown inside the phone mockup",
+   "notification": "white iOS-style notification card sliding up from bottom, app tile '1h'"
+  },
+  "position": "centred, below captions at 0.70-0.80 H; notification at 0.84 H",
+  "entry": "scale 0.85->1 + fade, 220 ms ease-out-back; exit fade 150 ms",
+  "frequency": "one card per sentence, about every 1.5-2 s"
+ },
+ "phone_mockup": {
+  "when": "once per video on the list/process section",
+  "scale": 0.66,
+  "in_s": 0.25,
+  "out_s": 0.2,
+  "backdrop": "same frame blurred 40 px and darkened to 35%",
+  "frame": "black rounded bezel radius 70 px"
+ },
+ "transitions": {
+  "zoomblur": {
+   "use": "section changes",
+   "duration_s": 0.24,
+   "scale": "1.0->1.25 with radial blur"
+  },
+  "flash": {
+   "use": "after the hook line",
+   "duration_s": 0.12,
+   "peak_opacity": 0.85
+  }
+ },
+ "colour_grade": {
+  "targets_ref_median": {
+   "luma": 63.3,
+   "contrast": 52.9,
+   "saturation": 0.397,
+   "r_minus_b": 4.0
+  },
+  "ref_ranges": {
+   "luma": [
+    44.0,
+    102.5
+   ],
+   "contrast": [
+    42.5,
+    67.0
+   ],
+   "saturation": [
+    0.221,
+    0.467
+   ],
+   "r_minus_b": [
+    -1.2,
+    19.2
+   ]
+  },
+  "starting_ops": {
+   "exposure": 0.95,
+   "gamma": 1.28,
+   "wb_rgb": [
+    0.88,
+    0.98,
+    1.1
+   ],
+   "contrast": 1.05,
+   "pivot": 0.4,
+   "shadow_tint": [
+    0,
+    0,
+    0.012
+   ],
+   "saturation": 1.24,
+   "vignette": 0.5
+  },
+  "starting_ops_note": "ops used on the example raw; re-tune per raw until verify passes"
+ },
+ "sfx": {
+  "pack_only": true,
+  "events": [
+   {
+    "event": "hook impact",
+    "file": "Bass_Impact.MP3",
+    "db": -12,
+    "offset_ms": 0,
+    "trim_s": 1.4
+   },
+   {
+    "event": "line-1 word reveal (skipped if another SFX within 90 ms)",
+    "file": "minimal-pop-click-ui-9-198309.mp3",
+    "db": -20,
+    "offset_ms": 0
+   },
+   {
+    "event": "line-2 accent pop",
+    "file": "Swish_Whoosh.MP3",
+    "db": -14,
+    "offset_ms": -100
+   },
+   {
+    "event": "week tracker card in",
+    "file": "Data_Analysis.MP3",
+    "db": -12,
+    "offset_ms": 0
+   },
+   {
+    "event": "each pill",
+    "file": "Pop.MP3",
+    "db": -10,
+    "offset_ms": 0
+   },
+   {
+    "event": "stat counter",
+    "file": "Digital_Text_03.mp3",
+    "db": -14,
+    "offset_ms": 0
+   },
+   {
+    "event": "phone in",
+    "file": "Swish_Whoosh.MP3",
+    "db": -9,
+    "offset_ms": -150
+   },
+   {
+    "event": "phone out",
+    "file": "Swish_Whoosh.MP3",
+    "db": -12,
+    "offset_ms": -100
+   },
+   {
+    "event": "notification",
+    "file": "Bell_Ding.MP3",
+    "db": -14,
+    "offset_ms": 0,
+    "trim_s": 0.9
+   },
+   {
+    "event": "zoom-blur transition",
+    "file": "Riser_2.MP3 + Bass_Impact.MP3",
+    "db": [
+     -12,
+     -17
+    ],
+    "offset_ms": [
+     -350,
+     0
+    ],
+    "trim_s": [
+     null,
+     1.0
+    ]
+   },
+   {
+    "event": "flash",
+    "file": "Camera_Flash.MP3",
+    "db": -15,
+    "offset_ms": -20,
+    "trim_s": 0.5
+   }
+  ],
+  "ref_onsets_per_min": [
+   206,
+   229,
+   242
+  ]
+ },
+ "voice_processing": {
+  "highpass_hz": 80,
+  "compressor": "-20 dB threshold, 3:1",
+  "presence": "+2 dB at 3.5 kHz",
+  "fades_ms": 6
+ },
+ "loudness": {
+  "refs_integrated_lufs": [
+   -14.6,
+   -14.1,
+   -14.5
+  ],
+  "target_lufs": -14.5,
+  "true_peak_db": -1.0
+ },
+ "b_roll": "none beyond UI inserts",
+ "requires": [
+  "ffmpeg",
+  "python3 + numpy + opencv",
+  "word timestamps (whisper or forced alignment)"
+ ],
+ "variants": [
+  {
+   "id": "offer-pitch",
+   "refs": [
+    "r2-ref1",
+    "r2-ref2",
+    "r2-ref5"
+   ],
+   "use_when": "selling a service/offer, results, money",
+   "extras": [
+    "stat_card",
+    "notification",
+    "phone_mockup"
+   ]
+  },
+  {
+   "id": "story-explainer",
+   "refs": [
+    "r2-ref3",
+    "r2-ref4"
+   ],
+   "use_when": "news, tips or a story without an offer",
+   "extras": [
+    "pills",
+    "icon pops"
+   ],
+   "skip": [
+    "notification"
+   ]
+  }
+ ],
+ "triggers": {
+  "line2_accent": "payoff word of every sentence; gold default, green good, red bad",
+  "ui_card": "one per sentence, about every 1.5-2 s",
+  "phone_mockup": "once, on the list/process or number section",
+  "zoomblur": "section changes",
+  "flash": "after the hook line"
+ },
+ "music": {
+  "use": "only a track the user supplies (or one they ask you to generate); never a reference's music",
+  "duck_under_voice_db": -22,
+  "sidechain": "threshold 0.03, ratio 6, attack 15 ms, release 350 ms",
+  "if_none": "deliver voice + SFX only and say so",
+  "refs_bed": "refs: continuous low bed about 20-24 dB under the voice, ducked under speech"
+ },
+ "safe_zone": {
+  "top_pct": 0.08,
+  "bottom_pct": 0.8,
+  "note": "keep captions and cards inside 8%-80% of height (Reels/Shorts UI covers the rest); never over the mouth"
+ },
+ "verify": {
+  "width": [
+   1080,
+   1080
+  ],
+  "height": [
+   1920,
+   1920
+  ],
+  "cuts_per_min": [
+   36,
+   62
+  ],
+  "longest_blur_s": {
+   "max": 0.3
+  },
+  "luma": [
+   44,
+   102
+  ],
+  "contrast": [
+   42,
+   67
+  ],
+  "saturation": [
+   0.22,
+   0.47
+  ],
+  "r_minus_b": [
+   -1.2,
+   19.2
+  ],
+  "lufs": {
+   "target": -14.5,
+   "tol": 0.5
+  },
+  "true_peak": {
+   "max": -0.9
+  }
+ }
+}

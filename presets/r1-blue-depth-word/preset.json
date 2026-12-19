@@ -1,0 +1,351 @@
+{
+ "preset_id": "r1-blue-depth-word",
+ "version": 2,
+ "style_name": "r1 - blue depth-word showcase",
+ "style_instructions": "Clean full-screen 9:16. One big lowercase blue-gradient keyword per phrase sits behind the speaker's head (person cut out in front of it), with thin white lead/tail words at its corners. Frosted dark glass UI cards with a blue check pill rise in front at waist height; rounded photo cards rise behind the speaker; a blue glowing arc draws around the body on a key line. Punch-in jump cuts at every breath, whip-blur or white-flash transitions between sentences. Cool, darker, low-saturation grade with teal shadows and a vignette. No standard bottom captions. Whoosh on every word entry, UI clicks and pops on cards, shutter on photos, impact under the flash.",
+ "references_used": [
+  "r1-ref1 (AFTER panel)",
+  "r1-ref2 (AFTER panel)",
+  "r1-ref3 (AFTER panel)",
+  "r1-ref4 (AFTER panel)"
+ ],
+ "format": {
+  "aspect": "9:16",
+  "resolution": [
+   1080,
+   1920
+  ],
+  "fps": 30,
+  "refs_fps": [
+   30,
+   30,
+   30,
+   25
+  ]
+ },
+ "pace": {
+  "avg_shot_len_s": 1.8,
+  "range_s": [
+   0.4,
+   3.0
+  ],
+  "cuts_per_min": {
+   "median": 41,
+   "range": [
+    34.6,
+    47.7
+   ]
+  },
+  "jump_cuts": "cut every breath/pause; trim silences to about 0.1 s each side; every sub-phrase alternates framing (wide / punch-in)",
+  "keyword_phrase_len_s": [
+   1.0,
+   3.0
+  ]
+ },
+ "punch_ins": {
+  "wide_scale": 1.0,
+  "punch_scale_median": 1.16,
+  "punch_scale_range": [
+   1.1,
+   1.2
+  ],
+  "pop_on_cut_pct": 4,
+  "pop_duration_s": 0.18,
+  "slow_push_pct_per_s": 1.5,
+  "easing": "ease-in-out drift, ease-out pop",
+  "frequency": "every second shot"
+ },
+ "captions": {
+  "type": "no subtitle track; keyword typography only",
+  "keyword": {
+   "font": "InterDisplay Bold (Helvetica/Inter-like geometric bold sans)",
+   "case": "lowercase",
+   "size_px": 250,
+   "max_width_pct": 80,
+   "tracking_pct": -3.5,
+   "fill": "vertical gradient #AADCFA -> #64AAE1 -> #3478C8",
+   "glow": "#5AAAF0 blur 24px at 40%",
+   "position": "centre on hair-top: face_top - 0.35*face_h (lands 0.21-0.33 of frame height), x centre",
+   "layer": "behind person (segmentation mask)",
+   "animation": "in 0.28 s: slide from left 120 px + horizontal motion blur 60 px + fade + scale 1.06->1; slow scale drift +1.2%/s; out 0.22 s blur-fade right",
+   "rule": "one noun/adjective per phrase that carries the meaning (place, feature, number, call to action)"
+  },
+  "lead_tail_words": {
+   "font": "Inter Light",
+   "size_px": 46,
+   "colour": "#FFFFFF 95%",
+   "shadow": "black 35% blur 6",
+   "position": "top-left / top-right / bottom corners of the keyword",
+   "stagger_s": 0.04,
+   "animation": "rise 18 px + fade 0.25 s"
+  },
+  "words_per_line": "1 keyword + 1-3 small words"
+ },
+ "overlays": {
+  "glass_cards": {
+   "position_y_pct": 70,
+   "width_pct": [
+    56,
+    62
+   ],
+   "height_pct": 6.8,
+   "radius_px": 34,
+   "fill": "frame blurred 18px, mixed 45% with #16202C",
+   "border": "1-2 px white 27%",
+   "underglow": "cyan #82D7FF ellipse + bright streak under the bottom edge",
+   "content": "thumbnail or blue icon circle, small grey sub-label, white Inter Medium label, blue pill '✓ word' #4FA3E8",
+   "animation": "rise 60 px + fade 0.35 s ease-out, pill pops at +0.45-0.6 s scale 0.7->1",
+   "layer": "in front of person",
+   "frequency": "every 2nd-3rd sentence, on the feature or call to action"
+  },
+  "photo_cards": {
+   "count": 2,
+   "size_pct_width": [
+    24,
+    26
+   ],
+   "aspect": "4:5",
+   "radius_px": 22,
+   "border": "4 px white 86%",
+   "tilt_deg": [
+    -7,
+    7
+   ],
+   "position": "left and right of the speaker, mid-height",
+   "animation": "rise 220 px ease-out 0.4 s, stagger 0.08 s, slow upward drift",
+   "layer": "behind person",
+   "source": "stills from the raw video of the place being named"
+  },
+  "arc": {
+   "colour": "#4FA3E8",
+   "stroke_px": 10,
+   "glow_px": 14,
+   "radius_pct_width": 36,
+   "sweep_deg": 160,
+   "draw_on_s": 0.6,
+   "dot": "white 22 px at the leading end",
+   "layer": "behind person",
+   "when": "one key sentence"
+  },
+  "counters": "big blue gradient numbers counting up when a figure is spoken (ref3); used when the script has a changing number"
+ },
+ "transitions": [
+  {
+   "type": "whip motion blur",
+   "duration_s": 0.2,
+   "blur_px": [
+    90,
+    110
+   ],
+   "when": "between sentences, 2-3 per 15 s"
+  },
+  {
+   "type": "white flash",
+   "duration_s": 0.22,
+   "peak_opacity": 0.92,
+   "when": "once, into the call to action"
+  },
+  {
+   "type": "hard jump cut",
+   "when": "inside sentences at breaths"
+  }
+ ],
+ "colour_grade": {
+  "targets_measured_on_refs": {
+   "luma_0_255": 74.6,
+   "contrast_luma_std": 46,
+   "saturation": 0.25,
+   "r_minus_b": -4
+  },
+  "ops": {
+   "exposure": 0.92,
+   "gamma": 1.45,
+   "white_balance_rgb": [
+    0.84,
+    0.97,
+    1.1
+   ],
+   "contrast": 1.0,
+   "shadow_tint_rgb": [
+    -0.015,
+    0.008,
+    0.03
+   ],
+   "saturation": 0.86,
+   "vignette": 0.45
+  },
+  "temperature": "cool",
+  "notes": "darker and cooler than a bright real-estate raw; teal shadows"
+ },
+ "sfx": {
+  "events": [
+   {
+    "event": "keyword entry",
+    "file": "Swish_Whoosh.MP3",
+    "volume_db": [
+     -14,
+     -12
+    ],
+    "offset_ms": -120
+   },
+   {
+    "event": "whip transition",
+    "file": "Swish_Whoosh.MP3",
+    "volume_db": -9,
+    "offset_ms": -150
+   },
+   {
+    "event": "white flash",
+    "file": "Camera_Flash.MP3 (first 0.7 s) + Bass_Impact.MP3 (first 1.2 s)",
+    "volume_db": [
+     -12,
+     -13
+    ],
+    "offset_ms": [
+     -30,
+     0
+    ]
+   },
+   {
+    "event": "glass card in",
+    "file": "minimal-pop-click-ui-9-198309.mp3",
+    "volume_db": -9,
+    "offset_ms": 0
+   },
+   {
+    "event": "check pill pop",
+    "file": "Pop.MP3",
+    "volume_db": -11,
+    "offset_ms": 0
+   },
+   {
+    "event": "photo card rise",
+    "file": "Single_Lens_Reflex_Shutter.MP3",
+    "volume_db": -13,
+    "offset_ms": 0,
+    "note": "one per card, 80 ms apart"
+   },
+   {
+    "event": "arc draw (charge)",
+    "file": "Riser_2.MP3",
+    "volume_db": -12,
+    "offset_ms": -300
+   },
+   {
+    "event": "closing confirm",
+    "file": "Menu_Complete.mp3 (first 1.2 s)",
+    "volume_db": -16,
+    "offset_ms": 0
+   }
+  ],
+  "rule": "SFX sit 9-16 dB under the voice; voice always clearest"
+ },
+ "loudness": {
+  "target_lufs": -14,
+  "true_peak_dbtp": -1.0,
+  "refs_measured_lufs": [
+   -14.16,
+   -14.28,
+   -14.31,
+   -14.36
+  ],
+  "voice_processing": "highpass 80 Hz, compressor -20 dB 3:1 attack 5 ms release 80 ms +2 dB makeup, +2 dB presence at 3.5 kHz, two-pass loudnorm"
+ },
+ "requires": [
+  "ffmpeg",
+  "python3 + numpy + opencv",
+  "word timestamps (whisper or forced alignment)",
+  "person segmentation mask (depth word, photo cards and arc sit behind the speaker)"
+ ],
+ "fallback_no_mask": "put the keyword above the head (bottom of word 4% above hair top), never over the face, and say the depth effect was skipped",
+ "variants": [
+  {
+   "id": "property-tour",
+   "refs": [
+    "r1-ref1",
+    "r1-ref2",
+    "r1-ref3"
+   ],
+   "use_when": "the speaker names rooms, places, features or prices",
+   "extras": [
+    "photo_cards",
+    "glass_cards",
+    "counters when a number changes",
+    "arc once"
+   ]
+  },
+  {
+   "id": "talking-advice",
+   "refs": [
+    "r1-ref4"
+   ],
+   "use_when": "no place to show; advice, opinion, business talk",
+   "extras": [
+    "glass_cards"
+   ],
+   "skip": [
+    "photo_cards"
+   ]
+  }
+ ],
+ "triggers": {
+  "keyword": "every phrase (1-3 s): the noun/adjective carrying the meaning",
+  "glass_card": "feature or call-to-action sentence, max 1 per 4 s",
+  "photo_cards": "when a place/room is named (property-tour only), max 2 per video",
+  "arc": "one key sentence",
+  "white_flash": "once, into the call to action",
+  "whip": "2-3 per 15 s between sentences"
+ },
+ "music": {
+  "use": "only a track the user supplies (or one they ask you to generate); never a reference's music",
+  "duck_under_voice_db": -19,
+  "sidechain": "threshold 0.03, ratio 6, attack 15 ms, release 350 ms",
+  "if_none": "deliver voice + SFX only and say so",
+  "refs_bed": "refs: soft continuous electronic bed about 18-20 dB under the voice"
+ },
+ "safe_zone": {
+  "top_pct": 0.08,
+  "bottom_pct": 0.8,
+  "note": "keep captions and cards inside 8%-80% of height (Reels/Shorts UI covers the rest); never over the mouth"
+ },
+ "verify": {
+  "width": [
+   1080,
+   1080
+  ],
+  "height": [
+   1920,
+   1920
+  ],
+  "cuts_per_min": [
+   32,
+   50
+  ],
+  "longest_blur_s": {
+   "max": 0.35
+  },
+  "luma": {
+   "target": 74.6,
+   "tol": 10
+  },
+  "contrast": {
+   "target": 46,
+   "tol": 9
+  },
+  "saturation": {
+   "target": 0.25,
+   "tol": 0.07
+  },
+  "r_minus_b": [
+   -12,
+   4
+  ],
+  "lufs": {
+   "target": -14,
+   "tol": 0.5
+  },
+  "true_peak": {
+   "max": -0.9
+  }
+ }
+}

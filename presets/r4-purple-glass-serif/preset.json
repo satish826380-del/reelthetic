@@ -1,0 +1,314 @@
+{
+ "preset_id": "r4-purple-glass-serif",
+ "version": 3,
+ "style_name": "r4 v2 purple glass, italic serif",
+ "style_instructions": "Cool violet grade with a purple light leak from the top right. A glowing violet light ribbon and floating purple orbs sit behind the speaker on camera shots. Every caption is a small white pill with the lead words, then one big white line where the key word is a bold italic serif, revealed word by word with a blur-up. A frosted lavender glass card sits top left with a sans title, a serif italic second line and checklist rows that tick in. Every 1.3 to 2.5 s the edit cuts to a full violet scene: a live circle portrait with a drawing ring and curved headline, an option-to-node flow, or a white button that a cursor clicks. Scenes join with a soft blurred push. A1 adds: one steps scene on violet with a wavy lavender light path drawing upward and numbered tilted glass cards (01, 02, 03) popping in along it under a sans + serif title. No riser sound anywhere.",
+ "references_used": [
+  "A1 Nobody touched the timeline (AFTER panel only: violet ribbon path, numbered tilted glass step cards 01/02/03 with icon chips, sans + serif card titles, Convert button with cursor and rings)",
+  "A2 Hiring an editor",
+  "A3 While I slept"
+ ],
+ "format": {
+  "aspect": "9:16",
+  "resolution": "1080x1920",
+  "fps": 30
+ },
+ "pace": {
+  "shot_len_s": {
+   "median": 1.45,
+   "range": [
+    0.85,
+    2.27
+   ]
+  },
+  "ref_cuts_s": [
+   3.7,
+   5.63,
+   6.87,
+   8.33
+  ],
+  "rule": "camera shot, then a violet scene on each new idea; never two scenes in a row"
+ },
+ "punch_ins": {
+  "zoom_range": [
+   1.0,
+   1.15
+  ],
+  "pop": {
+   "median": 0.05,
+   "when": "short emphasis shots"
+  },
+  "drift": "+3% across a camera shot, +3.5% push on scenes"
+ },
+ "captions": {
+  "lead_pill": {
+   "font": "Inter Medium 30",
+   "fill": "#F4F1FC 92%",
+   "text": "#22183C",
+   "h_px": 56,
+   "y_offset_px": -112,
+   "anim": "back-ease pop 0.25 s"
+  },
+  "big_line": {
+   "sans": "InterDisplay Medium 86 white",
+   "serif_keyword": "FreeSerif Bold Italic 110 white",
+   "y": 0.8,
+   "shadow": "violet, blur 10, 55%",
+   "anim": "per word: fade + 26 px rise + 7 px blur clearing over 0.22 s, on the word's timestamp"
+  },
+  "when": "one caption per shot; serif goes on the payoff word"
+ },
+ "text_overlays": {
+  "glass_card": {
+   "pos": [
+    0.08,
+    0.09
+   ],
+   "size_px": [
+    560,
+    "190 + 66 per row"
+   ],
+   "fill": "lavender #DED6F6 62% over 24 px blur",
+   "radius": 34,
+   "title": "InterDisplay Medium 40 + FreeSerif Bold Italic 54",
+   "rows": "white pills with violet check, tick in on the spoken word",
+   "when": "advice beats (what to do)"
+  }
+ },
+ "hook_titles": "curved headline on the ring scene, 50 px, along a 350 px arc",
+ "depth_text": "none; depth comes from the light ribbon passing behind the speaker (pose mask)",
+ "motion_graphics": {
+  "ribbon": "two tilted ellipses, 34 px violet glow + 5 px lavender core, rotating",
+  "orbs": "glossy violet spheres 14 to 30 px radius, slow float",
+  "scenes": {
+   "ring": "live circle portrait r 250, ring draws in 0.9 s, pill and three mini cards pop in; portrait framed head and shoulders with headroom (see ring_portrait)",
+   "flow": "three option pills, curves grow to one node, node pops",
+   "button": "concentric rings, white pill button, cursor glides in and clicks"
+  },
+  "steps_scene": {
+   "source": "A1",
+   "path": "lavender 18 px glow + 3 px core, sine wave, draws bottom to top over 0.8 s",
+   "cards": "470x150 light glass, radius 26, tilt +6/-5 deg, back-ease rise 120 px over 0.32 s, staggered 0.35 s",
+   "title": "sans 60 px + serif bold italic 92 px"
+  },
+  "ring_portrait": {
+   "rule": "crop side = detected face height / face_frac, so the face fills face_frac of the circle on any raw",
+   "face_frac": 0.44,
+   "centre_below_face": 0.3,
+   "centre_below_face_unit": "face heights",
+   "max_side": 1.1,
+   "max_side_unit": "x longest frame side",
+   "pad_when_frame_too_tight": "blurred, 25% darker copy of the same frame, 28 px feathered seam",
+   "previous_rule_v2": "fixed crop 0.62 x short side, which over-zoomed close selfie raws"
+  }
+ },
+ "ui_cards": "mini cards on the ring scene (violet badge, label, green progress bar)",
+ "icons": "check circles, round profile icon on the card",
+ "b_roll": "none; the speaker's own footage is reused inside the circle portrait",
+ "transitions": {
+  "softpush": {
+   "dur_s": 0.3,
+   "blur_px": 16,
+   "lavender_lift": 0.22,
+   "when": "into and out of every violet scene"
+  }
+ },
+ "colour_grade": {
+  "exposure": 0.97,
+  "gamma": 1.22,
+  "wb": [
+   0.95,
+   0.9,
+   1.14
+  ],
+  "pivot": 0.4,
+  "contrast": 1.08,
+  "shadow_tint": [
+   0.012,
+   -0.006,
+   0.03
+  ],
+  "sat": 0.9,
+  "vignette": 0.38,
+  "leak": 0.35
+ },
+ "sfx": {
+  "rule": "pack only, no riser, voice stays on top with side-chain ducking",
+  "events": [
+   {
+    "file": "Opening.wav",
+    "trigger": "first frame",
+    "db_median": -17,
+    "offset_ms": 0
+   },
+   {
+    "file": "Pop.MP3",
+    "trigger": "lead pills, ring cards, step cards",
+    "db_median": -15.5,
+    "offset_ms": -30.0
+   },
+   {
+    "file": "Digital_Text_03.mp3",
+    "trigger": "serif keyword lands",
+    "db_median": -21.0,
+    "offset_ms": -40.0
+   },
+   {
+    "file": "Swish_Whoosh.MP3",
+    "trigger": "glass cards, soft-push transitions",
+    "db_median": -12,
+    "offset_ms": -110
+   },
+   {
+    "file": "Data_Analysis.MP3",
+    "trigger": "checklist rows, steps scene opens",
+    "db_median": -15,
+    "offset_ms": -30
+   },
+   {
+    "file": "Single_Lens_Reflex_Shutter.MP3",
+    "trigger": "soft-push transitions (replaces the riser)",
+    "db_median": -22,
+    "offset_ms": 0
+   },
+   {
+    "file": "Camera_Flash.MP3",
+    "trigger": "ring portrait appears",
+    "db_median": -22,
+    "offset_ms": 0
+   },
+   {
+    "file": "Menu_Complete.mp3",
+    "trigger": "steps scene done",
+    "db_median": -17,
+    "offset_ms": 0
+   },
+   {
+    "file": "Bass_Impact.MP3",
+    "trigger": "payoff line",
+    "db_median": -19,
+    "offset_ms": 0
+   },
+   {
+    "file": "minimal-pop-click-ui-9-198309.mp3",
+    "trigger": "cursor click on the button",
+    "db_median": -9,
+    "offset_ms": -10
+   },
+   {
+    "file": "Bell_Ding.MP3",
+    "trigger": "button lights up",
+    "db_median": -17,
+    "offset_ms": 0
+   }
+  ]
+ },
+ "loudness": {
+  "target_lufs": -14.1,
+  "true_peak_dbfs": -1.0,
+  "refs_measured_lufs": {
+   "A1": -14.1,
+   "A2": -14.1,
+   "A3": -14.1
+  }
+ },
+ "voice_processing": "voice kept clearest: two-pass loudnorm, SFX bus sidechain-ducked by the voice (threshold 0.05, ratio 2.5, attack 8 ms, release 150 ms)",
+ "requires": [
+  "ffmpeg",
+  "python3 + numpy + opencv",
+  "word timestamps (whisper or forced alignment)",
+  "face detection (ring portrait framing)",
+  "person/pose mask (ribbon passes behind the speaker)"
+ ],
+ "fallback_no_mask": "draw the ribbon and orbs only around the edges of the frame, never over the face",
+ "variants": [
+  {
+   "id": "advice-steps",
+   "refs": [
+    "A1 Nobody touched the timeline (2)"
+   ],
+   "use_when": "a method with steps",
+   "extras": [
+    "steps_scene",
+    "glass_card checklist"
+   ]
+  },
+  {
+   "id": "personal-story",
+   "refs": [
+    "A2 Hiring an editor",
+    "A3 While I slept"
+   ],
+   "use_when": "story, routine, before/after",
+   "extras": [
+    "ring scene",
+    "flow scene",
+    "button scene"
+   ]
+  }
+ ],
+ "triggers": {
+  "lead_pill": "first 1-3 words of each caption",
+  "serif_keyword": "the payoff word",
+  "violet_scene": "each new idea; never two in a row; every 1.3-2.5 s of talk",
+  "glass_card": "advice beats (what to do)",
+  "button_scene": "the call to action"
+ },
+ "rules_added_v3": {
+  "softpush_blur": "blur peaks only in the middle 0.1 s of the 0.3 s push; no more than 0.35 s of soft frames in a row",
+  "serif_font": "prefer a free display italic serif (Instrument Serif Italic, Playfair Display Bold Italic) over FreeSerif; say which was used",
+  "caption_y": "big line at 0.78-0.80 H, lead pill 112 px above; keep both inside the safe zone"
+ },
+ "music": {
+  "use": "only a track the user supplies (or one they ask you to generate); never a reference's music",
+  "duck_under_voice_db": -20,
+  "sidechain": "threshold 0.03, ratio 6, attack 15 ms, release 350 ms",
+  "if_none": "deliver voice + SFX only and say so",
+  "refs_bed": "refs: light bed; the example edit had none (no music in the pack)"
+ },
+ "safe_zone": {
+  "top_pct": 0.08,
+  "bottom_pct": 0.8,
+  "note": "keep captions and cards inside 8%-80% of height (Reels/Shorts UI covers the rest); never over the mouth"
+ },
+ "verify": {
+  "width": [
+   1080,
+   1080
+  ],
+  "height": [
+   1920,
+   1920
+  ],
+  "cuts_per_min": [
+   25,
+   55
+  ],
+  "longest_blur_s": {
+   "max": 0.35
+  },
+  "luma": {
+   "target": 68,
+   "tol": 10
+  },
+  "contrast": {
+   "target": 47,
+   "tol": 9
+  },
+  "saturation": [
+   0.3,
+   0.55
+  ],
+  "r_minus_b": [
+   -6,
+   15
+  ],
+  "lufs": {
+   "target": -14.1,
+   "tol": 0.5
+  },
+  "true_peak": {
+   "max": -0.9
+  }
+ }
+}

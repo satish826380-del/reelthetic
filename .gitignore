@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+.env.local
+.cache
+public/mediapipe
+.next
+next-env.d.ts
+.next-*
+.data
+
+# Installed agent skills (reinstall from skills-lock.json) and their scratch output
+.claude/skills
+.taste-skill
+*.tsbuildinfo

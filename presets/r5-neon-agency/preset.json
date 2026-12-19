@@ -1,0 +1,412 @@
+{
+ "preset_id": "r5-neon-agency",
+ "version": 5,
+ "style_name": "r5 v2 agency captions + neon depth",
+ "references_used": [
+  "r2-ref1 (Final panel only)",
+  "r2-ref2 (Final panel only)",
+  "r2-ref3 (Final panel only)",
+  "Never post",
+  "Clean motion intro"
+ ],
+ "what_comes_from_where": {
+  "r2 refs": "two-line stacked uppercase captions with gradient accent words, dark x/check pill card, stat card with counter and green area chart, phone mockup once, zoom-blur and white-flash cuts, fast cuts, contrasty neutral grade with boosted saturation",
+  "Never post": "giant neon word behind the head, black-and-white close-up beat with sparkles, yellow neon bar with one keyword at a time, glitch cuts",
+  "Clean motion intro": "lime neon arcs around the head, lime halftone dots"
+ },
+ "aspect": "9:16",
+ "resolution": [
+  1080,
+  1920
+ ],
+ "fps": 30,
+ "pace": {
+  "shot_len_range_s": [
+   0.6,
+   1.04
+  ],
+  "refs_median_shot_s": {
+   "r2 refs": 0.835,
+   "Never post": "cuts only at glitch beats"
+  },
+  "rule": "cut out pauses, cut at each clause, about 0.8 s shots",
+  "target_median_shot_s": 0.82
+ },
+ "punch_ins": {
+  "zoom_range": [
+   1.0,
+   1.44
+  ],
+  "pop_on_cut": 0,
+  "slow_push_per_shot": 0.03,
+  "close_up_beat": "one black-and-white 1.38-1.44x close-up on the key line",
+  "pop_settle": {
+   "dur_s": 0.32,
+   "ease": "ease_in_out",
+   "was": "0.18 s ease-out snap"
+  },
+  "keyword_punch": {
+   "amount": 0.05,
+   "starts_on": "first accent (line 2) word of the shot",
+   "ease": "ease_out",
+   "dur_s": 0.28,
+   "then": "hold to the cut",
+   "skip_on": "black-and-white close-up"
+  },
+  "was_v3": "pop 0.04-0.045 on every cut"
+ },
+ "captions": {
+  "font": "Inter Display Black stretched 1.2x, uppercase",
+  "line1": "78 px white, builds word by word",
+  "line2": "118 px accent gradient with glow, scales 0.9 to 1 once",
+  "accents": {
+   "gold": "main idea",
+   "green": "good",
+   "red": "bad"
+  },
+  "y_range": [
+   0.705,
+   0.845
+  ],
+  "words_on_timestamps": true,
+  "y_slot_normal": 0.705,
+  "y_slot_headline_shot": 0.845,
+  "max_width": 0.86,
+  "line_sizes_fixed": [
+   78,
+   118
+  ],
+  "layout": "each line laid out once and never re-centred",
+  "reveal": "whole line fades in over 0.12 s on its first word (line 1 rises 10 px as it fades); no word-by-word reflow",
+  "was_v3": "re-centred and bounced 8 px on every new word, y varied 0.5-0.72 and sat on the mouth"
+ },
+ "text_overlays": {
+  "neon_headlines": [
+   {
+    "text": "MOTIVATED",
+    "color": "red",
+    "size_px": 230,
+    "y": 0.132
+   },
+   {
+    "text": "SHOW UP",
+    "color": "yellow",
+    "size_px": 270,
+    "y": 0.135
+   },
+   {
+    "text": "TODAY",
+    "color": "lime",
+    "size_px": 300,
+    "y": 0.13
+   }
+  ],
+  "rule": "one giant neon word per idea, behind the head, flickers on with the spoken word; speaker lowered 11% to make room"
+ },
+ "hook_titles": "neon 'MOTIVATED' behind the head on the first keyword",
+ "depth_text": "neon headlines sit behind the speaker using the person mask",
+ "mg": {
+  "neon_bar": "yellow vertical neon bar, one keyword at a time",
+  "lime_arcs": "three thin lime neon arcs orbiting the head, behind the speaker",
+  "halftone": "lime dot grid fading in from the edges",
+  "sparkles": "4-point neon stars around the keyword",
+  "neon_words_v3": "neon word eases in with a short flicker, scale 1.12 to 1.0 over 0.35 s, sparkles in the same colour around it"
+ },
+ "ui_cards": {
+  "pills": "dark rounded pills with red x / green check (Work on mood / Show up daily)",
+  "stat": "dark card, label, counting value, green area chart drawing on"
+ },
+ "icons": "x and check squares only",
+ "b_roll": "none",
+ "grade": {
+  "exposure": 0.94,
+  "gamma": 1.16,
+  "wb": [
+   0.97,
+   0.98,
+   1.03
+  ],
+  "pivot": 0.42,
+  "contrast": 1.12,
+  "shadow_tint": [
+   0.0,
+   0.0,
+   0.01
+  ],
+  "sat": 1.12,
+  "vignette": 0.48,
+  "dark_stage": "background only darkened to 50% for the neon bar shot",
+  "bw": "one black-and-white close-up"
+ },
+ "sfx": {
+  "rule": "pack only, no riser, voice stays on top with side-chain ducking",
+  "events": [
+   {
+    "file": "Bass_Impact.MP3",
+    "trigger": "hook frame, under neon headlines, zoom-blur cut",
+    "db_median": -18,
+    "offset_ms": 0
+   },
+   {
+    "file": "minimal-pop-click-ui-9-198309.mp3",
+    "trigger": "caption words building and neon bar keywords",
+    "db_median": -20.0,
+    "offset_ms": 0.0
+   },
+   {
+    "file": "Camera_Mobile_Phone_Use_w__Text_Flash.MP3",
+    "trigger": "neon headline switches on",
+    "db_median": -15,
+    "offset_ms": -20
+   },
+   {
+    "file": "Swish_Whoosh.MP3",
+    "trigger": "accent caption line pops, neon bar, phone mockup, zoom-blur and glitch cuts",
+    "db_median": -15,
+    "offset_ms": -100
+   },
+   {
+    "file": "Opening.wav",
+    "trigger": "lime arcs appear",
+    "db_median": -20.0,
+    "offset_ms": 0.0
+   },
+   {
+    "file": "Camera_Burst_Mode_Use_w__Font_Cycle.MP3",
+    "trigger": "glitch cut",
+    "db_median": -17.0,
+    "offset_ms": 0.0
+   },
+   {
+    "file": "Bell_Ding.MP3",
+    "trigger": "sparkles",
+    "db_median": -22.0,
+    "offset_ms": 0.0
+   },
+   {
+    "file": "Data_Analysis.MP3",
+    "trigger": "pill card opens",
+    "db_median": -14,
+    "offset_ms": 0
+   },
+   {
+    "file": "Pop.MP3",
+    "trigger": "each x / check pill",
+    "db_median": -12.0,
+    "offset_ms": 0.0
+   },
+   {
+    "file": "Digital_Text_03.mp3",
+    "trigger": "stat card opens",
+    "db_median": -15,
+    "offset_ms": 0
+   },
+   {
+    "file": "Camera_Flash.MP3",
+    "trigger": "white flash cut into the call to action",
+    "db_median": -16,
+    "offset_ms": -20
+   },
+   {
+    "file": "Menu_Complete.mp3",
+    "trigger": "stat counter finishes",
+    "db_median": -18,
+    "offset_ms": 0
+   }
+  ]
+ },
+ "lufs": {
+  "target": -14.1,
+  "refs": {
+   "r2-ref1": -14.6,
+   "r2-ref2": -14.1,
+   "r2-ref3": -14.5,
+   "Never post": -14.1,
+   "Clean motion intro": -14.1
+  },
+  "true_peak_dbfs": -2.1
+ },
+ "voice_processing": "highpass 80 Hz, compressor -20 dB 3:1 attack 5 release 80 makeup 2, +2 dB at 3.5 kHz; SFX ducked under the voice (threshold 0.05, ratio 2.5, attack 8 ms, release 150 ms)",
+ "style_instructions": "Fast clause-by-clause cuts that settle smoothly: every punch-in eases over 0.32 s, and about a third of cuts ride a soft zoom-blur. Two-line uppercase captions at chest, accent word coloured by meaning. Each big idea gets a giant neon word behind the head with matching sparkles (6 to 8 per 30 s). Lime arcs around the head and lime halftone on the intro, invitations and call to action. Dark x/check pill cards for every named pair, a yellow neon bar for lists of three, one black-and-white close-up with a red keyword entered and left with glitch cuts, one stat card inside a phone mockup, white flash into the call to action. No riser sound. Stabilise the raw first, then track the face every 0.1 s and smooth it; lock the framing per shot so nothing shakes. Captions sit in two fixed slots (0.705, or 0.845 on headline shots); each line appears whole and never moves. Neon keywords sit on the speaker's head top with a rim light in the same colour, entering on the spoken word; sparkles sit around the face.",
+ "smoothing": {
+  "pop_dur": 0.32,
+  "soft_zoomblur_cuts": {
+   "share_of_cuts": "about 1 in 3 plain cuts",
+   "dur_s": 0.3,
+   "zoom": 0.06,
+   "blur_amount": 0.7,
+   "ease": "smoothstep",
+   "sfx": "Swish_Whoosh -19 dB, -120 ms"
+  },
+  "accent_zoomblur": {
+   "dur_s": 0.3,
+   "zoom": 0.1,
+   "blur_amount": 1.0,
+   "ease": "smoothstep",
+   "sfx": "Swish_Whoosh -12 dB + Bass_Impact -18 dB"
+  },
+  "rule": "no hard snaps: every punch settles over 0.32 s and a third of the cuts ride a soft zoom-blur; glitch and white flash stay on their beats only",
+  "drop_fill": "when the speaker drops for a neon word, fill the gap with the corner sky colour fading into a smoothed edge row (no streaks)"
+ },
+ "mg_density": {
+  "target": "a motion graphic on screen in about 6 of every 10 seconds",
+  "neon_headline_words": "one per big idea, 6 to 8 per 30 s (names, numbers, the offer, the call to action); the speaker drops 18% so the word sits above the head",
+  "lime_arcs": "intro name beat, warm-up line, each 'deploy / try it' style invitation, and the call to action",
+  "halftone": "intro, the try-it setup and the call to action",
+  "sparkles": "with every neon headline word, colour matched",
+  "x_check_pills": "every named list of two (tools, customers), dark pills at y 0.87 clear of chin and burned-in text",
+  "neon_bar": "lists of three or more, one keyword at a time",
+  "stat_in_phone": "one number beat",
+  "source": "r2-ref1..3 Final panels, Never post, Clean motion intro"
+ },
+ "stabilisation": {
+  "raw": "two-pass vidstab before anything else",
+  "shakiness": 5,
+  "smoothing_frames": 24,
+  "optzoom": 1,
+  "sharpen": "unsharp 5:5:0.8",
+  "face_track": {
+   "sample_every_s": 0.1,
+   "interpolate": "linear to every frame",
+   "smooth_sigma_s": 0.35
+  },
+  "framing": {
+   "x": "median of the smoothed face x over the whole shot, locked for the shot",
+   "y": 0.44,
+   "no_moves_inside_a_shot": true
+  },
+  "was": "face sampled every 0.25 s and the nearest sample used each frame, so the crop jumped up to 7% of the width"
+ },
+ "speaker_tie": {
+  "neon_word": {
+   "place": "from the head top found in the person mask, not a fixed y",
+   "tuck": -0.35,
+   "x_parallax": 0.35,
+   "max_width": 1.02,
+   "entrance": "neon flicker, scale 1.10 to 1",
+   "on": "the keyword as it is spoken"
+  },
+  "headline_shot": {
+   "drop_whole_shot": 0.13,
+   "fill": "corner sky colour fading into a smoothed edge row",
+   "only_for_full_shots": true
+  },
+  "rim_light": {
+   "colour": "same as the neon word",
+   "strength": 0.35,
+   "where": "upper inside edge of the person mask"
+  },
+  "sparkles": "placed in face radii around the head ([-0.95,-1.0],[0.95,-1.15],[1.0,0.1]), so they follow the speaker",
+  "pills": {
+   "y": 0.075,
+   "band": "top, clear of the face",
+   "layer": "in front"
+  },
+  "stat_card": "inside the phone mockup at y 0.74, no separate caption over it"
+ },
+ "transitions": {
+  "plain_cuts": "hard cut, no zoom blur, no pop",
+  "accent_transitions": [
+   "zoom blur on topic change (2 in 33 s)",
+   "glitch on the two problem beats",
+   "one white flash before the final call to action"
+  ],
+  "was_v3": "soft zoom blur on 10 cuts"
+ },
+ "phone_mockup": {
+  "when": "once, on the number beat",
+  "scale": 0.84,
+  "stat_card": "inside, y 0.74"
+ },
+ "requires": [
+  "ffmpeg",
+  "python3 + numpy + opencv",
+  "word timestamps (whisper or forced alignment)",
+  "person segmentation mask (neon words, arcs, rim light)",
+  "stabilisation (vidstab)"
+ ],
+ "fallback_no_mask": "neon word above the head with the speaker dropped 11-13%, no rim light; say so",
+ "variants": [
+  {
+   "id": "motivation-talk",
+   "refs": [
+    "Never post",
+    "r2-ref3"
+   ],
+   "use_when": "mindset, habits, problems",
+   "extras": [
+    "neon words",
+    "bw close-up",
+    "glitch"
+   ]
+  },
+  {
+   "id": "offer-cta",
+   "refs": [
+    "r2-ref1",
+    "r2-ref2",
+    "Clean motion intro"
+   ],
+   "use_when": "introducing someone, an offer or a call to action",
+   "extras": [
+    "lime arcs",
+    "halftone",
+    "stat in phone",
+    "pills"
+   ]
+  }
+ ],
+ "relation_to_r2": "r5 = r2 captions and cards + a neon depth layer. Use r2 when the user wants the clean agency look, r5 when they want neon/energy.",
+ "music": {
+  "use": "only a track the user supplies (or one they ask you to generate); never a reference's music",
+  "duck_under_voice_db": -22,
+  "sidechain": "threshold 0.03, ratio 6, attack 15 ms, release 350 ms",
+  "if_none": "deliver voice + SFX only and say so",
+  "refs_bed": "refs carry voice and SFX only; music is optional"
+ },
+ "safe_zone": {
+  "top_pct": 0.08,
+  "bottom_pct": 0.8,
+  "note": "keep captions and cards inside 8%-80% of height (Reels/Shorts UI covers the rest); never over the mouth"
+ },
+ "verify": {
+  "width": [
+   1080,
+   1080
+  ],
+  "height": [
+   1920,
+   1920
+  ],
+  "cuts_per_min": [
+   45,
+   78
+  ],
+  "longest_blur_s": {
+   "max": 0.3
+  },
+  "luma": {
+   "target": 66,
+   "tol": 12
+  },
+  "contrast": [
+   45,
+   65
+  ],
+  "saturation": [
+   0.3,
+   0.5
+  ],
+  "r_minus_b": [
+   -2,
+   20
+  ],
+  "lufs": {
+   "target": -14.1,
+   "tol": 0.5
+  },
+  "true_peak": {
+   "max": -0.9
+  }
+ }
+}

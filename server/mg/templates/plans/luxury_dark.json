@@ -1,0 +1,55 @@
+{
+  "style": "luxury_dark",
+  "items": [
+    {
+      "template": "lx_divider_title",
+      "start": 0.2,
+      "end": 3.4,
+      "props": {
+        "title": "THE GODFATHER RULES",
+        "sub": "three lessons on power"
+      }
+    },
+    {
+      "template": "lx_card_stack",
+      "start": 3.8,
+      "end": 7.0,
+      "props": {
+        "words": [
+          "voice",
+          "currency",
+          "empire"
+        ]
+      }
+    },
+    {
+      "template": "lx_gold_word",
+      "start": 7.6,
+      "end": 10.6,
+      "props": {
+        "lead": "he never asked for",
+        "word": "Respect"
+      }
+    },
+    {
+      "template": "lx_numeral",
+      "start": 11.2,
+      "end": 14.2,
+      "props": {
+        "number": "III",
+        "label": "the third rule"
+      }
+    },
+    {
+      "template": "lx_statement",
+      "start": 14.8,
+      "end": 18.6,
+      "props": {
+        "lines": [
+          "Loyalty was his only currency.",
+          "Family was his strength."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "reelthetic",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "reelthetic-dev-5174",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "dev",
+        "--port",
+        "5174"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "reelthetic-prod",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "start",
+        "--port",
+        "5175"
+      ],
+      "port": 5175
+    },
+    {
+      "name": "reelthetic-bench",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "next",
+        "start",
+        "--port",
+        "5176"
+      ],
+      "env": {
+        "NEXT_DIST_DIR": ".next-bench"
+      },
+      "port": 5176
+    }
+  ]
+}

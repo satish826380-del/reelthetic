@@ -1,0 +1,9 @@
+node_modules
+.next
+.next-*
+.data
+.cache
+dist
+.env
+.env.local
+*.log

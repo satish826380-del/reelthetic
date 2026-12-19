@@ -1,0 +1,58 @@
+{
+  "style": "red_podcast",
+  "items": [
+    {
+      "template": "rp_split",
+      "start": 0.2,
+      "end": 2.8,
+      "props": {
+        "lead": "How can someone",
+        "keyword": "BUILD"
+      }
+    },
+    {
+      "template": "rp_bars",
+      "start": 3.0,
+      "end": 5.4,
+      "props": {
+        "text": "a business from nothing"
+      }
+    },
+    {
+      "template": "rp_word_row",
+      "start": 5.6,
+      "end": 8.6,
+      "props": {
+        "words": [
+          "EVEN",
+          "IF",
+          "IN",
+          "THE"
+        ],
+        "keyword": "BEGINNING",
+        "sub": "you have to say"
+      }
+    },
+    {
+      "template": "rp_frame_title",
+      "start": 9.0,
+      "end": 12.0,
+      "props": {
+        "top": "WRITE",
+        "small": "the",
+        "main": "STORY",
+        "bottom": "down"
+      }
+    },
+    {
+      "template": "rp_counter",
+      "start": 12.6,
+      "end": 15.4,
+      "props": {
+        "value": 100,
+        "suffix": "K",
+        "label": "VIEWS IN 24 HOURS"
+      }
+    }
+  ]
+}

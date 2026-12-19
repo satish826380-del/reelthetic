@@ -1,0 +1,47 @@
+{
+  "style": "cinematic_doc",
+  "items": [
+    {
+      "template": "cd_letterbox",
+      "start": 0.0,
+      "end": 16.0,
+      "props": {}
+    },
+    {
+      "template": "cd_title",
+      "start": 0.4,
+      "end": 3.8,
+      "props": {
+        "title": "THE LAST EMPIRE",
+        "sub": "a story of power"
+      }
+    },
+    {
+      "template": "cd_stamp",
+      "start": 4.4,
+      "end": 7.4,
+      "props": {
+        "place": "BOMBAY, INDIA",
+        "date": "AUGUST 1993"
+      }
+    },
+    {
+      "template": "cd_chapter",
+      "start": 8.0,
+      "end": 11.2,
+      "props": {
+        "num": "I",
+        "title": "The Beginning"
+      }
+    },
+    {
+      "template": "cd_quote_card",
+      "start": 11.8,
+      "end": 15.4,
+      "props": {
+        "quote": "It wasn't gold. It wasn't land. It was a flower.",
+        "author": "Amsterdam, 1637"
+      }
+    }
+  ]
+}

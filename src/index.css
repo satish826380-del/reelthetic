@@ -1,0 +1,176 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body { @apply h-full overflow-hidden overscroll-none; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-bg font-sans text-body text-primary antialiased; }
+  button, input, textarea, select { font: inherit; }
+  button { @apply select-none; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid theme('colors.accent'); outline-offset: 2px; }
+  ::selection { background: theme('colors.accent'); color: #fff; }
+  * { scrollbar-width: thin; scrollbar-color: theme('colors.line') transparent; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@layer components {
+  /* Buttons: glossy pills. Blue is for the one main action; dark glass for the rest. */
+  .btn { @apply inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-ui font-medium transition-[filter,background-color,color,box-shadow,transform] duration-150 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40; }
+  .btn-primary {
+    @apply btn text-white hover:brightness-110;
+    background: linear-gradient(180deg, theme('colors.accent-deep') 0%, theme('colors.accent') 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 6px 12px rgba(255,255,255,.12), inset 0 -1px 0 rgba(255,255,255,.2), 0 8px 22px -10px rgba(10,157,255,.7);
+    text-shadow: 0 1px 1px rgba(0,30,60,.35);
+  }
+  .btn-glass {
+    @apply btn text-white hover:brightness-125;
+    background: linear-gradient(180deg, #111112 0%, #3C3C40 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 6px 12px rgba(255,255,255,.06), inset 0 -1px 0 rgba(255,255,255,.14);
+  }
+  .btn-ghost { @apply btn text-secondary hover:bg-raised hover:text-primary; }
+  .btn-outline { @apply btn border border-line bg-raised text-primary hover:bg-hover; }
+  .btn-light { @apply btn bg-primary text-bg hover:bg-white; }
+  .field { @apply w-full rounded-button border border-line bg-well px-2.5 text-ui text-primary transition-colors placeholder:text-muted hover:border-white/20 focus-visible:border-accent focus-visible:outline-none; }
+  .label { @apply text-ui text-secondary; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  /* Section headings are set in the serif; the opening line in light Geist. */
+  .serif-title { @apply font-serif font-normal tracking-serif; }
+  .hero-title { @apply font-sans font-light tracking-hero; }
+  /* A card that lifts off the black: faint top-down gradient and a lit rim. */
+  .card-lift { background: linear-gradient(180deg, theme('colors.card') 0%, theme('colors.card-hi') 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(255,255,255,.05); }
+  .card-frame { @apply rounded-[20px] bg-[#141415] p-1.5; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 1px 0 rgba(255,255,255,.08), 0 20px 40px -24px rgba(0,0,0,.9); }
+}
+
+/* Slider: --fill is the 0–100% position, set inline by the component. */
+.slider { @apply h-4 w-full cursor-pointer appearance-none rounded-full bg-transparent; }
+.slider::-webkit-slider-runnable-track {
+  height: 3px; border-radius: 3px;
+  background: linear-gradient(to right, theme('colors.accent') var(--fill), rgba(255,255,255,.16) var(--fill));
+}
+.slider::-moz-range-track {
+  height: 3px; border-radius: 3px;
+  background: linear-gradient(to right, theme('colors.accent') var(--fill), rgba(255,255,255,.16) var(--fill));
+}
+.slider::-webkit-slider-thumb {
+  appearance: none; width: 13px; height: 13px; margin-top: -5px; border-radius: 50%;
+  background: theme('colors.primary'); border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.5); transition: transform 150ms;
+}
+.slider::-moz-range-thumb {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: theme('colors.primary'); border: 0;
+}
+.slider:hover::-webkit-slider-thumb { transform: scale(1.18); }
+
+dialog::backdrop { background: rgba(10, 9, 8, 0.65); backdrop-filter: blur(6px); }
+
+/* ── Surfaces ─────────────────────────────────────────────────────────────
+   .glass        a panel on the graphite ground: solid, hairline edge
+   .glass-strong a floating layer (menus, sheets, toasts): lifted, denser
+   .lens         the bezel around the video */
+@layer components {
+  .glass, .glass-strong, .lens { position: relative; }
+  .glass {
+    background: rgba(20, 20, 21, .94);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.075), inset 0 1px 0 rgba(255,255,255,.05);
+  }
+  .glass-strong {
+    background: #1A1A1C;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.06), 0 24px 50px -18px rgba(0,0,0,.8);
+  }
+  .lens {
+    background: #050504;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 30px 60px -30px rgba(0,0,0,.9);
+  }
+
+  /* The stage the preview sits on: a faint grid of dots, like a cutting mat. */
+  .stage-dots {
+    background-image: radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+    background-position: center;
+  }
+
+  /* Endless horizontal drift; the track holds its content twice. */
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  .marquee { animation: marquee 70s linear infinite; }
+  .marquee:hover, .marquee:focus-within { animation-play-state: paused; }
+  .marquee-fade {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } .marquee-fade { overflow-x: auto; } }
+
+  /* The record light: a small red dot that breathes while something is live. */
+  @keyframes rec { 50% { opacity: .35; } }
+  .rec-dot { @apply inline-block size-2 shrink-0 rounded-full bg-accent; animation: rec 1.6s ease-in-out infinite; }
+
+  /* A tile that reads as a pressed key inside a panel. */
+  .tile { @apply rounded-card border border-line bg-raised transition-colors; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+  .no-scrollbar { scrollbar-width: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+}
+
+/* ── Public pages ─────────────────────────────────────────────────────── */
+@layer components {
+  /* Hatched fill for chart bars, so values read without colour alone. */
+  .hatch { background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px); }
+  /* A list that fades into whatever sits below it. */
+  .fade-out { -webkit-mask-image: linear-gradient(#000 38%, transparent 86%); mask-image: linear-gradient(#000 38%, transparent 86%); }
+}
+
+@media (max-width: 767px) {
+  /* Below 16px iOS zooms the page when a field gets focus. */
+  input:not([type='range']), textarea, select { font-size: 16px !important; }
+}
+@media (pointer: coarse) {
+  .slider { height: 28px; }
+  .slider::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8.5px; }
+  .slider::-moz-range-thumb { width: 18px; height: 18px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: theme('colors.panel'); -webkit-backdrop-filter: none; backdrop-filter: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+:root { --sheet-height: 70dvh; }
+.editor-sheet { height: var(--sheet-height); }
+
+/* Reserve the same space for the sheet and the preview, including when the keyboard opens. */
+@media (max-width: 767px) {
+  :root { --sheet-height: 62dvh; }
+  [data-squeeze] [role='radiogroup'] button, [role='dialog'] [role='radiogroup'] button {
+    min-height: 36px;
+    padding-inline: 9px;
+  }
+  [data-squeeze] .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [aria-label="Tools"] button { white-space: nowrap; }
+  [aria-label="Edit caption"] > div:first-child { height: 44px; }
+  [aria-label="Edit caption"] textarea { font-size: 16px; }
+  @media (max-height: 560px) {
+    [data-squeeze] { gap: 4px; }
+    [aria-label="Tools"] button { height: 44px; }
+    :root { --sheet-height: 72dvh; }
+  }
+  html[data-sheet] [data-squeeze] {
+    padding-bottom: calc(var(--sheet-height) + 14px);
+  }
+  html[data-sheet] [data-squeeze] > header,
+  html[data-sheet] [data-squeeze] [data-under-sheet] {
+    display: none;
+  }
+}
+
+/* The hero's wheel of tiles: one slow turn, paused while a tile is under the pointer. */
+@keyframes wheel-turn { to { transform: rotate(360deg); } }
+.wheel { animation: wheel-turn 80s linear infinite; }
+.wheel:has(:hover) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .wheel { animation: none; } }

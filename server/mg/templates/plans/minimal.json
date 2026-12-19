@@ -1,0 +1,64 @@
+{
+  "style": "minimal",
+  "items": [
+    {
+      "template": "min_lower_third",
+      "start": 0.3,
+      "end": 3,
+      "props": {
+        "name": "Aman Verma",
+        "role": "Fitness coach"
+      }
+    },
+    {
+      "template": "min_caption",
+      "start": 3.4,
+      "end": 6.2,
+      "props": {
+        "text": "most people quit in the first week",
+        "bold": "quit"
+      }
+    },
+    {
+      "template": "min_stat",
+      "start": 6.6,
+      "end": 9.6,
+      "props": {
+        "value": 87,
+        "suffix": "%",
+        "label": "never make it past day seven"
+      }
+    },
+    {
+      "template": "min_title",
+      "start": 10,
+      "end": 13,
+      "props": {
+        "title": "Start small.",
+        "subtitle": "the one rule"
+      }
+    },
+    {
+      "template": "min_list",
+      "start": 13.4,
+      "end": 17.6,
+      "props": {
+        "title": "Every morning",
+        "items": [
+          "Ten minutes of walking",
+          "One glass of water",
+          "No phone for an hour"
+        ]
+      }
+    },
+    {
+      "template": "min_caption",
+      "start": 18,
+      "end": 20.6,
+      "props": {
+        "text": "that is all it takes",
+        "bold": "all"
+      }
+    }
+  ]
+}

@@ -1,0 +1,519 @@
+{
+ "preset_id": "r3-dark-chrome-headline",
+ "version": 3,
+ "style_name": "r3 dark cinematic headline words",
+ "style_instructions": "Full-screen 9:16 talking head graded dark, cool and cinematic. On most shots a giant condensed chrome/silver headline word (the key noun of the line) sits behind the speaker's head at forehead height, partly hidden by the head (depth effect), sliding in with a soft blur and a slow 2-3% grow. Under the chin a caption pair: a small white uppercase sans line building word by word, then a large white italic serif phrase that fades up out of a blur. Small dark glass chips with an icon and 1-3 words float beside the face. Once per video the talking head is replaced by a full-screen motion-graphic scene: dark vertical-pleat backdrop with a diagonal light sheet, small caps line above a chrome headline, and a dashed cyan path with glowing nodes and italic serif labels. Numbers appear as split-flap tiles on a dark glass card. Transitions are soft blur dissolves into and out of scenes, plus a thin light sweep on key reveals; normal cuts are hard with a small framing change. SFX are subtle UI whooshes, clicks, pops, a riser into the scene and a font-cycle burst for the flip tiles.",
+ "references_used": [
+  "r3-ref1 (AFTER panel only)",
+  "r3-ref2 (AFTER panel only)",
+  "r3-ref3 (AFTER panel only)",
+  "r3-ref4 (AFTER panel, landscape crop; used for captions/cards only)",
+  "r3-ref5 (AFTER panel only)"
+ ],
+ "format": {
+  "aspect": "9:16",
+  "resolution": [
+   1080,
+   1920
+  ],
+  "fps": 30,
+  "source_fps": 24,
+  "codec": "h264 crf16 yuv420p, aac 256k"
+ },
+ "pace": {
+  "cuts_per_min_refs_detected": {
+   "ref1": 42.1,
+   "ref2": 72.5,
+   "ref3": 46.9,
+   "ref5": "0 detected (scene morphs, ~4 visual changes in 7.8 s)"
+  },
+  "median_shot_s_refs_detected": [
+   1.433,
+   0.584,
+   0.68
+  ],
+  "target_median_shot_s": 0.9,
+  "jump_cuts": "cut pauses over 0.15 s; every cut changes framing by 8-16% scale"
+ },
+ "punch_ins": {
+  "framings": [
+   1.0,
+   1.08,
+   1.12,
+   1.16
+  ],
+  "slow_push_per_shot": "+3 to +7% over the shot, ease in-out",
+  "pop": "+4-5% settling over 0.2 s on emphasis shots (oldest, crust)",
+  "ref_zoom_rate_per_s": 0.008,
+  "anchor": "face centre x, y 0.46-0.55 H",
+  "pop_on_every_cut": {
+   "amp_range": [
+    0.04,
+    0.07
+   ],
+   "decay_s": 0.2,
+   "median": 0.045
+  }
+ },
+ "headline_depth_text": {
+  "font": "heavy grotesk compressed to 56% width (condensed display look)",
+  "size_px": 420,
+  "max_width": 0.86,
+  "fill": "chrome: white top, light grey, dark grey band at 52%, light again at bottom, faint diagonal sheen",
+  "shadow": "black 55%, blur 16, dy 10",
+  "position": "centre at 0.255 H, x follows the face (0.42-0.58 W), drawn behind the person mask",
+  "animation": "fade + blur 10 px -> 0 + scale 1.10 -> 1.00 over 0.32 s ease-out, then slow grow +2.5%; out 0.18 s",
+  "when": "the key noun of each line, appears on that word's start",
+  "examples_from_refs": [
+   "TIMELINE",
+   "CONTENT",
+   "EDITORS",
+   "DISCIPLINE",
+   "OBSESSION",
+   "STORIES",
+   "ENTREPRENEURS",
+   "CUSTOMERS",
+   "SALES",
+   "CLOSE"
+  ],
+  "entry": {
+   "from_scale": 1.22,
+   "blur_px": 10,
+   "dur_s": 0.28,
+   "ease": "out"
+  },
+  "exit_s": 0.16,
+  "sheen_sweep": {
+   "start_after_s": 0.35,
+   "dur_s": 0.45,
+   "band_width_frac": 0.06,
+   "strength": 0.75
+  },
+  "camera_bounce_on_land": {
+   "after_s": 0.16,
+   "amp": 0.035,
+   "dur_s": 0.3
+  },
+  "counter": {
+   "when": "a number word is the headline",
+   "from": 0,
+   "dur_s": 0.55
+  }
+ },
+ "captions": {
+  "line1": {
+   "font": "heavy sans",
+   "size_px": 44,
+   "case": "UPPERCASE",
+   "colour": "#FFFFFF",
+   "tracking": 0.02,
+   "animation": "word by word on word start, 0.12 s fade + 8 px rise"
+  },
+  "line2": {
+   "font": "italic serif",
+   "size_px": 112,
+   "colour": "#FFFFFF",
+   "animation": "0.28 s fade, blur 8 -> 0, 18 px rise, on its first word"
+  },
+  "gap_px": 66,
+  "position": "line1 at 0.615 H on talking shots (chest), 0.585 H when a card sits below; 0.148 H above the headline in scenes",
+  "words_per_line": {
+   "line1": "1-4",
+   "line2": "1-2 (the payoff words)"
+  },
+  "shadow": "black 60-70%, blur 8-12"
+ },
+ "chips": {
+  "style": "dark glass pill, 72 px tall, radius 20, background blur 18 + 72% #16171B tint, 2 px white 16% border, icon tile 46 px + semibold white text 33 px",
+  "position": "beside the face at 0.46-0.51 H, left or right edge inset 6%",
+  "animation": "ease-back scale 0.8 -> 1 in 0.26 s",
+  "frequency": "about one per shot on hook shots"
+ },
+ "motion_graphics": {
+  "stripe_scene": {
+   "background": "vertical rounded pleats every 54 px, 26-46 grey, diagonal light sheet on the right, darker top and bottom",
+   "path": "dashed cyan (#5CC8FF) S-curve drawn down the screen, nodes pop with ease-back and 18 px glow, italic serif labels 64 px beside nodes",
+   "push": "+4% over the scene",
+   "when": "the explainer middle of the video (history / steps)"
+  },
+  "flip_price": {
+   "style": "dark glass card with cyan dot + small label, split-flap tiles 0.78 x 1.12 of 150 px digits with a centre split line",
+   "animation": "digits cycle and land left to right 0.09 s apart"
+  },
+  "other_ref_elements_not_used": "before/after phone panels and comment pills are part of the showcase frame, not the edit; search bar typing, profile cards, audience grids and line charts are optional per content",
+  "search_scene": {
+   "when": "a 'best/oldest/where' claim, about 1.1 s",
+   "bg": "stripe pleats 54 px + diagonal light",
+   "bar": {
+    "w_frac": 0.8,
+    "h_px": 104,
+    "radius": 52,
+    "y": 0.4
+   },
+   "typing_dur_s": 0.56,
+   "cards": {
+    "count": 3,
+    "w": 280,
+    "h": 360,
+    "thumb": "frames from the raw",
+    "stagger": "on each spoken word",
+    "pick": "cyan check on card 1"
+   }
+  },
+  "stepper": {
+   "when": "a process line (dough -> oven -> plate)",
+   "card_w_frac": 0.84,
+   "h_px": 190,
+   "y": 0.115,
+   "nodes": 3,
+   "node_on": "spoken word",
+   "line": "cyan grows 0.3 s"
+  }
+ },
+ "transitions": {
+  "blur_dissolve": {
+   "duration_s": 0.24,
+   "blur_px": 22,
+   "brighten": 0.12,
+   "use": "into and out of motion-graphic scenes"
+  },
+  "light_sweep": {
+   "duration_s": 0.35,
+   "strength": 0.35,
+   "use": "on the reveal of the crust and the price"
+  },
+  "cuts": "hard cuts elsewhere"
+ },
+ "colour_grade": {
+  "ref_measured": {
+   "ref1": [
+    49.3,
+    54.2,
+    0.282,
+    14.9
+   ],
+   "ref2": [
+    47.5,
+    50.1,
+    0.411,
+    -4.2
+   ],
+   "ref3": [
+    43.6,
+    34.7,
+    0.127,
+    -4.5
+   ],
+   "ref5": [
+    38.1,
+    38.9,
+    0.384,
+    0.6
+   ],
+   "fields": "luma, contrast, saturation, r-b"
+  },
+  "target_median": {
+   "luma": 45.5,
+   "contrast": 44.5,
+   "saturation": 0.333,
+   "r_minus_b": -1.8
+  },
+  "starting_ops": {
+   "exposure": 0.78,
+   "gamma": 1.32,
+   "wb": [
+    0.86,
+    0.98,
+    1.12
+   ],
+   "pivot": 0.33,
+   "contrast": 1.2,
+   "shadow_tint": [
+    -0.012,
+    0.006,
+    0.022
+   ],
+   "sat": 0.82,
+   "vignette": 0.6
+  },
+  "starting_ops_note": "ops used on the example raw; re-tune per raw until verify passes"
+ },
+ "sfx": {
+  "pack_only": true,
+  "mixing": {
+   "voice_first": true,
+   "sfx_bus_ducked_by_voice": {
+    "threshold": 0.05,
+    "ratio": 2.5,
+    "attack_ms": 8,
+    "release_ms": 150
+   },
+   "timing_rule": "offset = -(time from file start to its peak), so the loudest part hits the visual moment"
+  },
+  "measured_peak_s": {
+   "Bass_Impact": 0.1,
+   "Swish_Whoosh": 0.17,
+   "Riser_2": 0.32,
+   "Pop": 0.05,
+   "minimal-pop-click": 0.09,
+   "Data_Analysis": 0.33,
+   "Digital_Text_03": 0.44,
+   "Bell_Ding (after 0.74 s lead trimmed)": 0.09,
+   "Camera_Flash (after 0.26 s trim)": 0.08,
+   "Single_Lens_Reflex_Shutter": 0.16,
+   "Opening": 0.41,
+   "Typing_Sound": "continuous",
+   "Camera_Burst": 0.7,
+   "Menu_Complete": 0.04
+  },
+  "events": [
+   {
+    "event": "open",
+    "file": "Opening.wav + Bass_Impact.MP3",
+    "db": [
+     -15,
+     -14
+    ],
+    "offset_ms": 0,
+    "trim": "Opening from 0.18 s; Bass 1.2 s"
+   },
+   {
+    "event": "headline in",
+    "file": "Swish_Whoosh.MP3",
+    "db": -12,
+    "offset_ms": -40
+   },
+   {
+    "event": "big headline lands",
+    "file": "Bass_Impact.MP3",
+    "db": -15,
+    "offset_ms": -100,
+    "trim_s": 1.1,
+    "trigger": "t0 + 0.16 s"
+   },
+   {
+    "event": "chrome sheen sweep",
+    "file": "Single_Lens_Reflex_Shutter.MP3",
+    "db": -22,
+    "offset_ms": -100
+   },
+   {
+    "event": "italic serif reveal",
+    "file": "minimal-pop-click-ui-9-198309.mp3",
+    "db": -15,
+    "offset_ms": -60
+   },
+   {
+    "event": "chip pop",
+    "file": "Pop.MP3",
+    "db": -13,
+    "offset_ms": -40
+   },
+   {
+    "event": "number counter",
+    "file": "Digital_Text_03.mp3",
+    "db": -17,
+    "offset_ms": -80,
+    "trim_s": 0.65,
+    "then": "Bass_Impact -14 dB when it lands"
+   },
+   {
+    "event": "into MG scene",
+    "file": "Riser_2.MP3",
+    "db": -14,
+    "offset_ms": -320,
+    "plus": "Bass_Impact -17 dB on the path scene"
+   },
+   {
+    "event": "search typing",
+    "file": "Typing_Sound_Use_w__Typing_Cursor.MP3",
+    "db": -19,
+    "offset_ms": -60,
+    "trim": "length of typing"
+   },
+   {
+    "event": "result card / stepper card in",
+    "file": "Pop.MP3",
+    "db": -14,
+    "offset_ms": -40
+   },
+   {
+    "event": "card picked",
+    "file": "Menu_Complete.mp3",
+    "db": -15,
+    "trim_s": 1.0
+   },
+   {
+    "event": "path or stepper node",
+    "file": "Data_Analysis.MP3",
+    "db": -15,
+    "offset_ms": -40
+   },
+   {
+    "event": "out of MG scene",
+    "file": "Swish_Whoosh.MP3",
+    "db": -12,
+    "offset_ms": -170
+   },
+   {
+    "event": "flip digits",
+    "file": "Camera_Burst_Mode_Use_w__Font_Cycle.MP3",
+    "db": -15,
+    "offset_ms": -60,
+    "trim_s": 0.7
+   },
+   {
+    "event": "price lands",
+    "file": "Bell_Ding.MP3",
+    "db": -15,
+    "start_trim_s": 0.74,
+    "trim_s": 1.2,
+    "trigger": "last digit lands"
+   },
+   {
+    "event": "light sweep transition",
+    "file": "Camera_Flash.MP3",
+    "db": -19,
+    "start_trim_s": 0.26,
+    "trim_s": 0.6
+   },
+   {
+    "event": "plain cut tick",
+    "file": "minimal-pop-click-ui-9-198309.mp3",
+    "db": -19,
+    "offset_ms": -20
+   },
+   {
+    "event": "ending",
+    "file": "Menu_Complete.mp3",
+    "db": -18,
+    "trim_s": 1.2,
+    "trigger": "1.2 s before end"
+   }
+  ],
+  "ref_onsets_per_min": [
+   228.4,
+   171.4,
+   194.2,
+   223.1
+  ],
+  "voice_over_sfx_db": {
+   "median": 15.4,
+   "note": "only short hits rise near the voice"
+  }
+ },
+ "voice_processing": {
+  "highpass_hz": 80,
+  "compressor": "-20 dB threshold, 3:1",
+  "presence": "+2 dB at 3.5 kHz",
+  "fades_ms": 6
+ },
+ "loudness": {
+  "refs_integrated_lufs": [
+   -14.1,
+   -14.3,
+   -14.2,
+   -14.4,
+   -14.3
+  ],
+  "target_lufs": -14.3,
+  "true_peak_db": -1.0
+ },
+ "b_roll": "none unless the user supplies it; use the raw's own shots",
+ "requires": [
+  "ffmpeg",
+  "python3 + numpy + opencv",
+  "word timestamps (whisper or forced alignment)",
+  "person segmentation mask (chrome headline sits behind the head)"
+ ],
+ "fallback_no_mask": "headline above the head with its bottom 3% above the hair, never over the face; say the depth effect was skipped",
+ "variants": [
+  {
+   "id": "podcast-talk",
+   "refs": [
+    "r3-ref2",
+    "r3-ref3",
+    "r3-ref4",
+    "r3-ref6"
+   ],
+   "use_when": "seated talk, mic, opinion",
+   "extras": [
+    "chips",
+    "stripe_scene once"
+   ]
+  },
+  {
+   "id": "vlog-explainer",
+   "refs": [
+    "r3-ref1",
+    "r3-ref5"
+   ],
+   "use_when": "walking/vlog, places, prices, steps",
+   "extras": [
+    "search_scene",
+    "flip_price",
+    "stepper"
+   ]
+  }
+ ],
+ "triggers": {
+  "headline": "key noun of each line on its start word",
+  "italic_line": "the payoff 1-2 words",
+  "chip": "about one per hook shot",
+  "mg_scene": "once per video on the explainer middle; never two scenes in a row",
+  "flip_price": "a spoken price or number",
+  "light_sweep": "max 3 hard reveals per video"
+ },
+ "music": {
+  "use": "only a track the user supplies (or one they ask you to generate); never a reference's music",
+  "duck_under_voice_db": -21,
+  "sidechain": "threshold 0.03, ratio 6, attack 15 ms, release 350 ms",
+  "if_none": "deliver voice + SFX only and say so",
+  "refs_bed": "refs 1, 3, 5: continuous low bed (rms p10 about -40 to -44 dBFS), ducked under the voice"
+ },
+ "safe_zone": {
+  "top_pct": 0.08,
+  "bottom_pct": 0.8,
+  "note": "keep captions and cards inside 8%-80% of height (Reels/Shorts UI covers the rest); never over the mouth"
+ },
+ "verify": {
+  "width": [
+   1080,
+   1080
+  ],
+  "height": [
+   1920,
+   1920
+  ],
+  "cuts_per_min": [
+   40,
+   75
+  ],
+  "longest_blur_s": {
+   "max": 0.35
+  },
+  "luma": {
+   "target": 45.5,
+   "tol": 10
+  },
+  "contrast": {
+   "target": 44.5,
+   "tol": 10
+  },
+  "saturation": [
+   0.13,
+   0.42
+  ],
+  "r_minus_b": [
+   -6,
+   15
+  ],
+  "lufs": {
+   "target": -14.3,
+   "tol": 0.5
+  },
+  "true_peak": {
+   "max": -0.9
+  }
+ }
+}

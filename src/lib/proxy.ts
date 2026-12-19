@@ -1,0 +1,111 @@
+import { useEditor } from '../store/editor';
+import type { ProxyReply } from './proxy.worker';
+import { adoptFile, fileFor } from './upload';
+
+/**
+ * Preview proxies. Each uploaded video gets a small copy made in a worker (see proxy.worker.ts);
+ * the preview plays that, so scrubbing and playback stay smooth even with 4K phone footage.
+ * Export never uses them: it reads `clip.videoUrl`, the original.
+ */
+
+let worker: Worker | null = null;
+let broken = false;
+let nextId = 0;
+const waiting = new Map<number, { src: string; resolve: () => void }>();
+/** Originals queued or being converted, so each is done once. */
+const queued = new Set<string>();
+let chain = Promise.resolve();
+
+function start() {
+  if (broken) return null;
+  if (worker) return worker;
+  if (typeof Worker === 'undefined' || typeof VideoEncoder === 'undefined') {
+    broken = true;
+    return null;
+  }
+  try {
+    worker = new Worker(new URL('./proxy.worker.ts', import.meta.url), { type: 'module' });
+  } catch (e) {
+    console.warn('Preview proxies are unavailable:', e);
+    broken = true;
+    return null;
+  }
+  worker.onmessage = ({ data }: MessageEvent<ProxyReply>) => {
+    const job = waiting.get(data.id);
+    if (!job) return;
+    const s = useEditor.getState();
+    if ('progress' in data) {
+      s.set({ proxyProgress: { ...s.proxyProgress, [job.src]: data.progress } });
+      return;
+    }
+    waiting.delete(data.id);
+    const { [job.src]: _, ...rest } = s.proxyProgress;
+    if ('done' in data) {
+      const proxy = adoptFile(new File([data.done], 'proxy.mp4', { type: 'video/mp4' }));
+      // The original may have been removed meanwhile.
+      if (stillUsed(job.src)) s.set({ proxies: [...s.proxies.filter((p) => p.src !== job.src), { src: job.src, proxy }], proxyProgress: rest });
+      else s.set({ proxyProgress: rest });
+    } else {
+      console.warn('No preview proxy, playing the original:', data.error);
+      s.set({ proxyProgress: rest });
+    }
+    job.resolve();
+  };
+  worker.onerror = (e) => {
+    console.warn('Preview proxy worker stopped:', e.message);
+    broken = true;
+    worker = null;
+    for (const job of waiting.values()) job.resolve();
+    waiting.clear();
+    useEditor.getState().set({ proxyProgress: {} });
+  };
+  return worker;
+}
+
+function stillUsed(src: string) {
+  const s = useEditor.getState();
+  return s.media.some((m) => m.videoUrl === src) || s.clips.some((c) => c.videoUrl === src);
+}
+
+/** Converts one original, after any already queued. One at a time keeps the encoder and memory free. */
+function make(src: string) {
+  if (queued.has(src)) return;
+  const file = fileFor(src);
+  if (!file) return;
+  queued.add(src);
+  chain = chain.then(
+    () =>
+      new Promise<void>((resolve) => {
+        const wk = start();
+        if (!wk || !stillUsed(src)) return resolve();
+        const id = ++nextId;
+        waiting.set(id, { src, resolve });
+        const s = useEditor.getState();
+        s.set({ proxyProgress: { ...s.proxyProgress, [src]: 0 } });
+        wk.postMessage({ id, file });
+      }),
+  );
+}
+
+/** The URL the preview should play for `url`: its proxy once there is one. */
+export function previewUrl(url: string | undefined, proxies = useEditor.getState().proxies) {
+  if (!url) return url;
+  for (const p of proxies) if (p.src === url) return p.proxy;
+  return url;
+}
+
+/** Makes proxies for every uploaded video, now and whenever more are imported (or restored). */
+export function startProxies() {
+  const scan = () => {
+    const s = useEditor.getState();
+    const have = new Set(s.proxies.map((p) => p.src));
+    for (const m of s.media) if (m.kind === 'video' && m.videoUrl?.startsWith('blob:') && !have.has(m.videoUrl)) make(m.videoUrl);
+    // Forget proxies of files no longer in the project, so autosave stops keeping them.
+    const kept = s.proxies.filter((p) => stillUsed(p.src));
+    if (kept.length !== s.proxies.length) s.set({ proxies: kept });
+  };
+  scan();
+  return useEditor.subscribe((s, was) => {
+    if (s.media !== was.media || s.clips !== was.clips) scan();
+  });
+}
