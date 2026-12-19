@@ -36,15 +36,15 @@ for (const table of TABLES) {
   console.log(`${table}: ${added} of ${rows.length} rows copied`);
 }
 
-// Files: only the ones the copied rows point at when --library, otherwise the whole folder.
+// Files (user uploads and renders) only for a full copy: sounds ship with the app in public/sfx.
 const root = join(DIR, 'storage');
 async function walk(p: string): Promise<string[]> {
   const out: string[] = [];
   for (const e of await readdir(p, { withFileTypes: true })) out.push(...(e.isDirectory() ? await walk(join(p, e.name)) : e.name.endsWith('.part') ? [] : [join(p, e.name)]));
   return out;
 }
-if (existsSync(root)) {
-  const files = (await walk(root)).map((f) => relative(root, f).split(sep).join('/')).filter((k) => !libraryOnly || k.startsWith('sfx/'));
+if (!libraryOnly && existsSync(root)) {
+  const files = (await walk(root)).map((f) => relative(root, f).split(sep).join('/')).filter((k) => !k.startsWith('sfx/'));
   let n = 0;
   for (const key of files) {
     await put(key, await readFile(join(root, ...key.split('/'))));

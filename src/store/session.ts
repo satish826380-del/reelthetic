@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { User as AuthUser } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { SIGN_IN_MISSING, supabase } from '../lib/supabase';
 
 /**
  * Who is signed in, through Supabase Auth (email and password). The session itself lives in Supabase's
@@ -67,14 +67,18 @@ export const useSession = create<SessionState>()((set) => ({
   user: initial,
   tour: !tourDone(),
   signIn: async (email, password) => {
-    const { error } = await supabase().auth.signInWithPassword({ email, password });
+    const sb = supabase();
+    if (!sb) return SIGN_IN_MISSING;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
     if (!error) return null;
     if (error.code === 'invalid_credentials') return 'That email and password don’t match an account.';
     if (error.code === 'email_not_confirmed') return 'Confirm your email first: open the link we sent you.';
     return error.message;
   },
   signUp: async (name, email, password) => {
-    const { data, error } = await supabase().auth.signUp({
+    const sb = supabase();
+    if (!sb) return { error: SIGN_IN_MISSING, confirm: false };
+    const { data, error } = await sb.auth.signUp({
       email,
       password,
       options: { data: { name }, emailRedirectTo: `${window.location.origin}/signin` },
@@ -83,7 +87,10 @@ export const useSession = create<SessionState>()((set) => ({
     return { error: null, confirm: !data.session };
   },
   signOut: async () => {
-    await supabase().auth.signOut();
+    await supabase()?.auth.signOut();
+    // Without Supabase there is no session to end; still forget the local copy.
+    remember(KEY, null);
+    useSession.setState({ user: null });
   },
   startTour: () => set({ tour: true }),
   endTour: () => {
@@ -94,7 +101,13 @@ export const useSession = create<SessionState>()((set) => ({
 
 // Keeps the store in step with Supabase: sign-in, sign-out, token refresh, and other tabs.
 if (typeof window !== 'undefined') {
-  supabase().auth.onAuthStateChange((_event, session) => {
+  const sb = supabase();
+  // Without Supabase nobody can be signed in, whatever an old copy in localStorage says.
+  if (!sb) {
+    remember(KEY, null);
+    useSession.setState({ user: null });
+  }
+  sb?.auth.onAuthStateChange((_event, session) => {
     const user = toUser(session?.user);
     remember(KEY, user ? JSON.stringify(user) : null);
     useSession.setState({ user });

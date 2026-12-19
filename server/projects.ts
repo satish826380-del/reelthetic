@@ -7,7 +7,8 @@ import { parseTimeline, timelineDuration, type Timeline } from '../src/lib/timel
 import { HttpError, type User } from './auth.ts';
 import { all, exec, json, newId, now, one, tx } from './db/index.ts';
 import { probe, type ProbeInfo } from './media/ffmpeg.ts';
-import { put, signedUrl, storageUrl } from './storage.ts';
+import { sfxUrl } from './sfx.ts';
+import { appUrl, put, signedUrl, storageUrl } from './storage.ts';
 
 export interface ProjectRow {
   id: string;
@@ -326,7 +327,7 @@ export async function claimJob(workerId: string, types: JobType[] = ['preview', 
     const ids = [...new Set(timeline.sfx.map((s) => s.sfx_id))];
     const sfx = Object.fromEntries(await Promise.all(ids.map(async (id) => {
       const r = await one<{ storage_key: string; peak_s: number; duration_s: number }>('SELECT storage_key, peak_s, duration_s FROM sfx WHERE id = ?', id);
-      return [id, r ? { url: signedUrl(r.storage_key), peak_s: r.peak_s, duration_s: r.duration_s } : null] as const;
+      return [id, r ? { url: sfxUrl(r.storage_key, appUrl()), peak_s: r.peak_s, duration_s: r.duration_s } : null] as const;
     })));
     return { job: { id: job.id, project_id: job.project_id, type: job.type, timeline_version: job.timeline_version }, timeline, media, sfx };
   });

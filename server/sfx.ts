@@ -1,8 +1,13 @@
-import { readFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { copyFile, mkdir } from 'node:fs/promises';
+import { extname, join } from 'node:path';
 import { all, exec, json, one } from './db/index.ts';
 import { FFMPEG, loudness, probe, runBytes } from './media/ffmpeg.ts';
-import { put, signedUrl } from './storage.ts';
+
+/**
+ * Sounds ship with the app in public/sfx (they're part of the library, not user files), so they are
+ * served as plain static files. storage_key is `sfx/<file>`, which is also the public path.
+ */
+export const sfxUrl = (key: string, base = '') => `${base}/${key}`;
 
 export interface SfxRow {
   id: string;
@@ -88,7 +93,9 @@ export async function importSfx(name: string, file: string, extraTags: string[] 
   const existing = await one<SfxRow>('SELECT * FROM sfx WHERE name = ?', name);
   const id = existing?.id ?? await slugFor(name, async (x) => !!await one('SELECT 1 FROM sfx WHERE id = ?', x));
   const key = `sfx/${id}${extname(name).toLowerCase() || '.mp3'}`;
-  await put(key, await readFile(file));
+  // Into the app's public folder: commit the new file so the deployed site serves it too.
+  await mkdir(join(process.cwd(), 'public', 'sfx'), { recursive: true });
+  await copyFile(file, join(process.cwd(), 'public', key));
   const tags = [...new Set([...tagsFor(name), ...extraTags.map((t) => t.toLowerCase().trim()).filter(Boolean)])];
   await exec(
     `INSERT INTO sfx (id, name, tags, duration_s, peak_s, loudness_db, storage_key) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -100,7 +107,7 @@ export async function importSfx(name: string, file: string, extraTags: string[] 
 }
 
 export function sfxOut(r: SfxRow, base = '') {
-  return { id: r.id, name: r.name, tags: json<string[]>(r.tags, []), duration_s: r.duration_s, peak_s: r.peak_s, loudness_db: r.loudness_db, file_url: signedUrl(r.storage_key, 6 * 3600, base) };
+  return { id: r.id, name: r.name, tags: json<string[]>(r.tags, []), duration_s: r.duration_s, peak_s: r.peak_s, loudness_db: r.loudness_db, file_url: sfxUrl(r.storage_key, base) };
 }
 
 /** Every sound, optionally only those carrying all of the given tags. */
