@@ -281,7 +281,7 @@ interface Ask {
 async function requestTranscript(audio: Blob, { apiKey, model, language, prompt, signal }: Ask): Promise<Transcript> {
   for (let attempt = 0; ; attempt++) {
     const form = new FormData();
-    form.append('file', audio, 'audio.mp3');
+    form.append('file', audio, audio instanceof File && audio.name ? audio.name : 'audio.mp3');
     form.append('model', model);
     form.append('response_format', 'verbose_json');
     form.append('timestamp_granularities[]', 'word');
@@ -332,6 +332,17 @@ async function requestTranscript(audio: Blob, { apiKey, model, language, prompt,
     }
     throw new TranscribeError(`Groq couldn’t transcribe this: ${message}`, 502, 'groq');
   }
+}
+
+/**
+ * Transcribes audio that is already small and extracted (no ffmpeg needed): one Groq request, with the
+ * same retries and rate limiting as videos. Used for audio sent by Claude's code sandbox.
+ */
+export function transcribeAudio(audio: Blob, options: Pick<TranscribeOptions, 'language' | 'prompt' | 'model' | 'signal'> = {}) {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new TranscribeError('Transcription isn’t set up: GROQ_API_KEY is missing on the server.', 500, 'no-key');
+  const language = options.language && options.language !== 'auto' ? options.language : undefined;
+  return requestTranscript(audio, { apiKey, model: options.model ?? pickModel(process.env.GROQ_WHISPER_MODEL), language, prompt: options.prompt, signal: options.signal });
 }
 
 /** 1 s, 2 s, 4 s, 8 s, with a little jitter so retries don't line up. */

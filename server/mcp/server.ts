@@ -10,6 +10,7 @@ import { all, exec, json, one } from '../db/index.ts';
 import {
   analysisOut, createRenderJob, jobOut, latestTimeline, listProjects, ownJob, ownProject, projectMedia, saveTimeline, timelineVersions,
 } from '../projects.ts';
+import { getTranscription, MAX_AUDIO_BYTES, startTranscription } from '../audioTranscripts.ts';
 import { limit } from '../ratelimit.ts';
 import { listSfx } from '../sfx.ts';
 import { getStyle, listStyles } from '../styles.ts';
@@ -209,6 +210,34 @@ export function buildServer(ctx: McpContext) {
     });
   }));
 
+  server.registerTool('start_transcription', {
+    title: 'Start transcription',
+    description: `For a video the user attached in this chat. Returns a one-time upload_url (valid 30 minutes) for its AUDIO only. In your code sandbox, extract small mono audio and POST it as the raw body, e.g.:
+  ffmpeg -i input.mp4 -vn -ac 1 -ar 16000 -b:a 32k audio.mp3
+  curl -sS -X POST -H "Content-Type: audio/mpeg" --data-binary @audio.mp3 "<upload_url>"
+At most ${MAX_AUDIO_BYTES / 1024 / 1024} MB (about 16 minutes at 32 kbit/s): split longer audio and start one transcription per part. Never send the video itself. The upload reply says when the transcript is ready; then call get_transcript.`,
+    inputSchema: {
+      name: z.string().optional().describe('The video file name, to recognise it later'),
+      language: z.string().optional().describe('ISO-639-1 code such as "en" or "hi", or "auto" (default)'),
+      prompt: z.string().optional().describe('Spelling hints: names, brands, Hinglish words'),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  }, guard('start_transcription', async ({ name, language, prompt }: { name?: string; language?: string; prompt?: string }) => {
+    const t = await startTranscription(user, ctx.clientId, origin, { name, language, prompt });
+    return text({
+      transcription_id: t.id, upload_url: t.uploadUrl, method: 'POST', expires_in_s: t.expiresInS, max_bytes: MAX_AUDIO_BYTES,
+      content_types: ['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/flac'],
+      if_upload_is_blocked: "If your sandbox can't reach this address, tell the user to allow its domain for code execution in Claude's settings, then try again.",
+    });
+  }, 60));
+
+  server.registerTool('get_transcript', {
+    title: 'Get transcript',
+    description: 'The transcript of audio sent to a start_transcription upload_url: full text, word timestamps (seconds), segments, and pauses (gaps of 0.35 s or more, good cut points). Status "waiting" means no audio has arrived yet.',
+    inputSchema: { transcription_id: z.string() },
+    annotations: ro,
+  }, guard('get_transcript', async ({ transcription_id }: { transcription_id: string }) => text(await getTranscription(user, transcription_id))));
+
   server.registerPrompt('edit_with_style', {
     title: 'Edit with style',
     description: "Edit one of your Reelthetic projects in its chosen style (or a style you name).",
@@ -237,6 +266,7 @@ const RULES = `Rules:
 
 const INSTRUCTIONS = `Reelthetic edits the user's raw talking-head videos into reels. You never get the raw video: work from get_project (transcript with word timestamps, pauses, face summary, thumbnails).
 Workflow: get_project → get_style_preset → list_sfx → build the timeline → validate_timeline → save_timeline → render (preview) → get_render_status until done → fix every CHECK → save again → tell the user to open the project in Reelthetic.
+When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url → get_transcript → get_style_preset (and list_sfx) → edit the video in your sandbox following the preset, with captions from the transcript words.
 ${RULES}`;
 
 export function editPrompt(project: string, style?: string) {
