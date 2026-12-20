@@ -9,6 +9,7 @@ import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
 import { useSession } from '../store/session';
 import { Hero, type Jump } from './home/Hero';
+import { HowToUse } from './home/HowToUse';
 import { Library, type Shelf } from './home/Library';
 import { RevealText } from './home/Reveal';
 import { Bento, Faq, Loop, LookPlayer, Looks, Steps } from './home/Showcase';
@@ -17,6 +18,7 @@ import { SAMPLES } from '../components/CaptionStyles';
 import { PLAYABLE_STYLES } from '../data/styles';
 
 const NAV = [
+  { id: 'start', label: 'How to use' },
   { id: 'library', label: 'Library' },
   { id: 'features', label: 'Features' },
   { id: 'how', label: 'How it works' },
@@ -27,7 +29,7 @@ const NAV = [
 export function Home() {
   const user = useSession((s) => s.user);
   const page = useRef<HTMLDivElement>(null);
-  const [shelf, setShelf] = useState<Shelf>('captions');
+  const [shelf, setShelf] = useState<Shelf>('styles');
   const start = () => go(user ? 'app' : 'signup');
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
   const to = (id: string) => () => scrollTo(id);
@@ -77,8 +79,9 @@ export function Home() {
       </header>
 
       <main>
-        <Hero onStart={start} onJump={jump} second={user ? { label: 'See how it works', onClick: to('how') } : { label: 'Sign up', onClick: () => go('signup') }} />
+        <Hero onStart={start} onJump={jump} second={user ? { label: 'How to use', onClick: to('start') } : { label: 'Sign up', onClick: () => go('signup') }} />
         <Library shelf={shelf} onShelf={setShelf} onStart={start} />
+        <HowToUse onStart={start} />
         <Steps />
         <Bento onStart={start} />
         <Loop />
@@ -123,7 +126,7 @@ export function Home() {
           <div className="flex flex-col gap-2 p-3 md:p-5">
             <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 text-[14px] sm:grid-cols-4">
               <FooterCol title="Library">
-                <FooterLink onClick={() => jump('captions')} count={CAPTION_PRESETS.length}>Caption looks</FooterLink>
+                <FooterLink onClick={() => jump('styles')} count={PLAYABLE_STYLES.length}>Styles</FooterLink>
                 <FooterLink onClick={() => jump('motion')} count={Object.keys(MOTION_STYLES).length}>Motion templates</FooterLink>
               </FooterCol>
               <FooterCol title="Learn">
@@ -147,7 +150,7 @@ export function Home() {
               </FooterCol>
             </nav>
             <div className="mt-auto grid gap-2 sm:grid-cols-2">
-              <RollLook onOpen={() => jump('captions')} />
+              <RollLook onOpen={() => jump('styles')} />
               <div className="flex flex-col rounded-[18px] bg-black/25 p-4 shadow-[inset_0_0_0_1px_rgba(120,170,255,.16)]">
                 <p className="text-[14px] font-medium">This is a preview version</p>
                 <p className="mt-1 text-[13px] leading-relaxed text-white/60">Any email signs you in on this browser, and your password isn’t saved or sent.</p>

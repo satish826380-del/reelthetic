@@ -3,20 +3,19 @@ import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { FRAMES } from '../../components/ReelScreen';
 import { PLAYABLE_STYLES } from '../../data/styles';
-import { CAPTION_PRESETS } from '../../lib/captions';
 import { MOTION_STYLES } from '../../lib/motionStyles';
 import { START_FX } from '../../lib/startFx';
+import { cx } from '../../lib/utils';
 import { RevealText, Rise } from './Reveal';
 
-export type Jump = 'captions' | 'motion' | 'fine-tune';
+export type Jump = 'styles' | 'motion' | 'fine-tune';
 
 /** The numbers in the opening, each a real count from the editor, and where it leads on the page. */
 const STATS: { value: number; label: string; to?: Jump }[] = [
-  { value: CAPTION_PRESETS.length, label: 'Caption looks', to: 'captions' },
+  { value: PLAYABLE_STYLES.length, label: 'Styles', to: 'styles' },
   { value: Object.keys(MOTION_STYLES).length, label: 'Motion templates', to: 'motion' },
   { value: START_FX.length, label: 'Opening effects' },
   { value: Object.keys(FRAMES).length, label: 'Formats' },
-  { value: 4, label: 'Timeline tracks', to: 'fine-tune' },
 ];
 
 /** The tiles around the wheel, starting at the top: the styles, five times round (20 tiles, as before). */
@@ -37,19 +36,28 @@ export function Hero({ onStart, onJump, second }: { onStart: () => void; onJump:
         </Rise>
 
         <Rise delay={0.5} className="mt-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <ul className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap" aria-label="What's in the editor">
-            {STATS.map((s) => {
+          <ul
+            aria-label="What's in the editor"
+            className="grid w-full grid-cols-2 overflow-hidden rounded-[18px] bg-white/[.05] shadow-[inset_0_1px_0_rgba(255,255,255,.07),inset_0_0_0_1px_rgba(255,255,255,.05)] sm:grid-cols-4 lg:w-auto lg:min-w-[520px]"
+          >
+            {STATS.map((s, i) => {
               const body = (
                 <>
-                  <span className="tnum block text-[clamp(24px,2.3vw,30px)] font-light leading-none tracking-[-0.04em]">{s.value}</span>
-                  <span className="mt-3 block text-[13px] leading-tight text-white/60">{s.label}</span>
+                  <span className="tnum block text-[clamp(26px,2.4vw,32px)] font-light leading-none tracking-[-0.04em]">{s.value}</span>
+                  <span className="mt-2 block text-[13px] leading-tight text-white/55">{s.label}</span>
                 </>
               );
-              const cls = 'block h-full w-full min-w-[88px] rounded-[16px] bg-white/[.06] px-3 pb-3 pt-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,.06)]';
+              // Hairlines between cells: left on every cell but a row's first, top on the phone grid's second row.
+              const cls = cx(
+                'block h-full w-full px-4 py-4 text-left',
+                i % 2 === 1 && 'border-l border-white/[.07]',
+                i >= 2 && 'max-sm:border-t max-sm:border-white/[.07]',
+                i === 2 && 'sm:border-l sm:border-white/[.07]',
+              );
               return (
                 <li key={s.label}>
                   {s.to ? (
-                    <button type="button" onClick={() => onJump(s.to!)} className={`${cls} transition-[background-color,transform] hover:bg-white/[.1] active:scale-[0.97]`}>
+                    <button type="button" onClick={() => onJump(s.to!)} className={cx(cls, 'transition-colors hover:bg-white/[.06]')}>
                       {body}
                     </button>
                   ) : (

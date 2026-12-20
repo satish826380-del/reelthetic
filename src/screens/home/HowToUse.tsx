@@ -1,0 +1,124 @@
+/**
+ * How to use Reelthetic, start to finish: five numbered steps, then the message to send Claude, with
+ * the style picked here and copied in one click.
+ */
+import { motion } from 'framer-motion';
+import { Captions, Check, Copy, Download, MessageSquareText, Palette, Upload } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { PLAYABLE_STYLES } from '../../data/styles';
+import { cx } from '../../lib/utils';
+import { RevealText } from './Reveal';
+
+const STEPS = [
+  { icon: Upload, title: 'Import your video', text: 'Sign in, open the editor and add one raw talking-head clip. It’s saved to your project.' },
+  { icon: Captions, title: 'Make captions', text: 'Press Text → Generate captions. Only the sound is sent to be transcribed.' },
+  { icon: Palette, title: 'Pick a style', text: 'Watch the styles above and press Copy on the one you like.' },
+  { icon: MessageSquareText, title: 'Ask Claude', text: 'In Claude, add the Reelthetic connector and send the message below.' },
+  { icon: Download, title: 'Fine-tune and export', text: 'Open the project, change any cut, word or sound, then press Export.' },
+];
+
+function Up({ delay = 0, className, children }: { delay?: number; className?: string; children: ReactNode }) {
+  return (
+    <motion.li className={className} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}>
+      {children}
+    </motion.li>
+  );
+}
+
+export function HowToUse({ onStart }: { onStart: () => void }) {
+  const [styleId, setStyleId] = useState(PLAYABLE_STYLES[PLAYABLE_STYLES.length - 1].id);
+  const [copied, setCopied] = useState(false);
+  const style = PLAYABLE_STYLES.find((s) => s.id === styleId) ?? PLAYABLE_STYLES[0];
+  const prompt = `Edit my latest Reelthetic project in ${style.skill}`;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+    } catch {
+      const t = document.createElement('textarea');
+      t.value = prompt;
+      document.body.append(t);
+      t.select();
+      document.execCommand('copy');
+      t.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
+  return (
+    <section id="start" aria-labelledby="start-title" className="mx-auto max-w-[1440px] scroll-mt-20 px-4 pt-24 md:px-6 md:pt-32">
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
+        <h2 id="start-title" className="hero-title text-[clamp(34px,4.4vw,64px)] leading-[1.02]">
+          <RevealText inView text="How to use it" />
+        </h2>
+        <p className="max-w-[46ch] text-[15.5px] text-white/60 lg:justify-self-end">
+          From a raw clip to a finished reel in five steps. Claude does the editing; you keep the final say.
+        </p>
+      </div>
+
+      <ol className="mt-12 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {STEPS.map((s, i) => (
+          <Up key={s.title} delay={i * 0.06} className="card-lift relative flex min-h-[200px] flex-col rounded-[22px] p-5">
+            <div className="flex items-center justify-between">
+              <span className="tnum grid size-8 place-items-center rounded-full bg-[linear-gradient(180deg,#00335B,#0A9DFF)] text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.45)]">
+                {i + 1}
+              </span>
+              <s.icon size={19} className="text-white/45" aria-hidden />
+            </div>
+            <h3 className="mt-auto pt-6 text-[18px] font-medium tracking-[-0.01em]">{s.title}</h3>
+            <p className="mt-1.5 text-[14px] leading-snug text-white/60">{s.text}</p>
+          </Up>
+        ))}
+      </ol>
+
+      <div className="card-lift mt-2 grid gap-5 rounded-[22px] p-5 md:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center">
+        <div>
+          <p className="text-[13px] text-white/50">Step 4 · the message for Claude</p>
+          <p className="mt-1.5 text-[19px] font-medium tracking-[-0.01em]">Pick a style, then copy</p>
+          <div role="radiogroup" aria-label="Style for the message" className="mt-3 flex flex-wrap gap-1.5">
+            {PLAYABLE_STYLES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                role="radio"
+                aria-checked={s.id === styleId}
+                onClick={() => setStyleId(s.id)}
+                className={cx(
+                  'flex h-8 items-center gap-2 rounded-full pl-1 pr-3 text-[13px] transition-colors',
+                  s.id === styleId ? 'bg-white/[.14] text-primary shadow-rim' : 'bg-white/[.045] text-white/65 hover:bg-white/[.08] hover:text-primary',
+                )}
+              >
+                <img src={s.poster!} alt="" className="size-6 rounded-full object-cover" />
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-2.5">
+          <div className="flex items-center gap-2 rounded-[16px] bg-black/40 p-2 pl-4 shadow-[inset_0_0_0_1px_rgba(255,255,255,.08)]">
+            <p className="min-w-0 flex-1 break-words font-mono text-[13px] leading-relaxed text-white/85">{prompt}</p>
+            <button
+              type="button"
+              onClick={copy}
+              aria-label="Copy the message for Claude"
+              className={cx('flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors', copied ? 'bg-emerald-400/20 text-emerald-200' : 'btn-primary')}
+            >
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+          </div>
+          <p className="text-[13px] leading-relaxed text-white/50">
+            Video in the Claude chat instead? Attach it and send the same message. If Claude sends you a link, open it and pick the same video.
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 flex justify-center">
+        <button type="button" onClick={onStart} className="btn-primary h-11 px-6 !text-[15px]">
+          Start with step 1
+        </button>
+      </div>
+    </section>
+  );
+}
