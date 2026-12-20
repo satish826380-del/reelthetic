@@ -98,6 +98,9 @@ export async function personMask(frame: CanvasImageSource, w: number, h: number)
   return mask;
 }
 
+/** Phones and tablets: fewer cutouts a second while playing, so the preview keeps its frame rate. */
+export const MATTE_FPS = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 8 : 15;
+
 let cut: HTMLCanvasElement | null = null;
 
 /** Draws just the person from `frame` (a W × H canvas) over `c`, using `mask`. */

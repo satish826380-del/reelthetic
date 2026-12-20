@@ -40,7 +40,8 @@ function start() {
     }
     waiting.delete(data.id);
     const { [job.src]: _, ...rest } = s.proxyProgress;
-    if ('done' in data) {
+    if ('skip' in data) s.set({ proxyProgress: rest });
+    else if ('done' in data) {
       const proxy = adoptFile(new File([data.done], 'proxy.mp4', { type: 'video/mp4' }));
       // The original may have been removed meanwhile.
       if (stillUsed(job.src)) s.set({ proxies: [...s.proxies.filter((p) => p.src !== job.src), { src: job.src, proxy }], proxyProgress: rest });
@@ -85,6 +86,14 @@ function make(src: string) {
         wk.postMessage({ id, file });
       }),
   );
+}
+
+/**
+ * Resolves once no preview copy is being made. Other heavy work on a file (the background upload)
+ * waits for it, so a phone isn't decoding, encoding and uploading the same video at once.
+ */
+export function proxiesIdle(): Promise<void> {
+  return chain;
 }
 
 /** The URL the preview should play for `url`: its proxy once there is one. */

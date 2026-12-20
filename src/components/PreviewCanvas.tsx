@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { captionState, drawCaption, hasDepth, loadCaptionFonts } from '../lib/captions';
 import { clockTime, onClock } from '../lib/clock';
 import { transformAt } from '../lib/clips';
-import { drawPerson, matteBroken, personMask } from '../lib/matte';
+import { MATTE_FPS, drawPerson, matteBroken, personMask } from '../lib/matte';
 import { previewUrl } from '../lib/proxy';
 import { drawScene } from '../lib/scenes';
 import { drawShot } from '../lib/shotFrame';
@@ -310,8 +310,8 @@ class Renderer {
   /** Finds the person in the shot, one frame at a time, so the words behind them keep up. */
   private askForMask(video: Clip | undefined, local: number, playing: boolean, depth: boolean, source: string) {
     if (!video || !depth || this.busy || !this.hasShot) return;
-    // Playing: about 15 cutouts a second. Paused: one for whatever frame is up.
-    const key = playing ? `${video.id}:${Math.floor(local * 15)}` : `${video.id}:${this.shotKey}`;
+    // Playing: about 15 cutouts a second (8 on phones). Paused: one for whatever frame is up.
+    const key = playing ? `${video.id}:${Math.floor(local * MATTE_FPS)}` : `${video.id}:${this.shotKey}`;
     if (this.asked === key) return;
     this.busy = true;
     this.asked = key;
