@@ -214,11 +214,12 @@ export function buildServer(ctx: McpContext) {
 
   server.registerTool('start_transcription', {
     title: 'Start transcription',
-    description: `For a video the user attached in this chat. Returns a one-time upload_url (valid 30 minutes) for its AUDIO only. In your code sandbox, extract small mono audio and POST it as the raw body, e.g.:
+    description: `For a video the user attached in this chat. Returns a one-time upload_url and an upload_page_url (both valid 2 hours) for its AUDIO only.
+First try your code sandbox: extract small mono audio and POST it as the raw body, e.g.:
   ffmpeg -i input.mp4 -vn -ac 1 -ar 16000 -b:a 32k audio.mp3
   curl -sS -X POST -H "Content-Type: audio/mpeg" --data-binary @audio.mp3 "<upload_url>"
-Your sandbox must be allowed to reach this app's domain; if the POST fails with a network or proxy error, follow if_upload_is_blocked in the reply instead of retrying.
-At most ${MAX_AUDIO_BYTES / 1024 / 1024} MB (about 16 minutes at 32 kbit/s): split longer audio and start one transcription per part. Never send the video itself. The upload reply says when the transcript is ready; then call get_transcript.`,
+At most ${MAX_AUDIO_BYTES / 1024 / 1024} MB (about 16 minutes at 32 kbit/s). Never send the video itself.
+If the POST fails with a network, proxy, 403 or "host not allowed" error, do NOT retry: Claude's sandbox can't reach this app. Give the user the upload_page_url as a link and ask them to open it and pick the same video; their browser sends the sound. Then call get_transcript until status is "done".`,
     inputSchema: {
       name: z.string().optional().describe('The video file name, to recognise it later'),
       language: z.string().optional().describe('ISO-639-1 code such as "en" or "hi", or "auto" (default)'),
@@ -228,10 +229,9 @@ At most ${MAX_AUDIO_BYTES / 1024 / 1024} MB (about 16 minutes at 32 kbit/s): spl
   }, guard('start_transcription', async ({ name, language, prompt }: { name?: string; language?: string; prompt?: string }) => {
     const t = await startTranscription(user, ctx.clientId, origin, { name, language, prompt });
     return text({
-      transcription_id: t.id, upload_url: t.uploadUrl, method: 'POST', expires_in_s: t.expiresInS, max_bytes: MAX_AUDIO_BYTES,
+      transcription_id: t.id, upload_url: t.uploadUrl, upload_page_url: t.pageUrl, method: 'POST', expires_in_s: t.expiresInS, max_bytes: MAX_AUDIO_BYTES,
       content_types: ['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/flac'],
-      allowed_domain: new URL(origin).host,
-      if_upload_is_blocked: `If your sandbox can't reach this address (a network or proxy error), stop and tell the user: either add ${new URL(origin).host} to the allowed domains for code execution in Claude's settings and try again, or import the video in the Reelthetic editor and press Text → Generate captions, after which list_projects and get_project give you the transcript. Never make up a transcript.`,
+      if_upload_is_blocked: `Your sandbox can't reach ${new URL(origin).host}. Don't retry. Send the user upload_page_url as a link: they open it, pick the same video, and the transcript arrives; then call get_transcript. Never make up a transcript.`,
     });
   }, 60));
 
@@ -271,7 +271,7 @@ const RULES = `Rules:
 const INSTRUCTIONS = `Reelthetic edits the user's raw talking-head videos into reels. You never get the raw video: work from get_project (transcript with word timestamps, pauses, face summary, thumbnails).
 Workflow: get_project → get_style_preset → list_sfx → build the timeline → validate_timeline → save_timeline → render (preview) → get_render_status until done → fix every CHECK → save again → tell the user to open the project in Reelthetic.
 If a project has no media or no transcript, the user must import the video in the Reelthetic editor (signed in) and press Text → Generate captions; then call get_project again.
-When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url → get_transcript → get_style_preset (and list_sfx) → edit the video in your sandbox following the preset, with captions from the transcript words. If the sandbox can't reach the upload_url, tell the user how to allow the domain or to use the editor instead; never invent a transcript.
+When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_style_preset (and list_sfx) → edit the video in your sandbox following the preset, with captions from the transcript words. Never invent a transcript.
 ${RULES}`;
 
 export function editPrompt(project: string, style?: string) {

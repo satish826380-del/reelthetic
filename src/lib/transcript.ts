@@ -20,6 +20,8 @@ export interface Ask {
   /** A name from the language menu, "auto" or "hinglish". */
   language: string;
   accuracy: 'fast' | 'better';
+  /** Spelling hints for Whisper (names, brands). */
+  prompt?: string;
 }
 
 /** A failure the server explained, in words fit for the user. */
@@ -100,11 +102,11 @@ function joinParts(done: Transcript[], parts: { start: number; end: number }[]):
 async function sendAudio(audio: Blob, ask: Ask, onStage: (stage: TranscriptStage, progress: number | null) => void, signal: AbortSignal): Promise<Transcript> {
   const hinglish = ask.language === 'hinglish';
   const query = new URLSearchParams({
-    language: CODES[ask.language] ?? 'auto',
+    language: CODES[ask.language] ?? (/^[a-z]{2}$/.test(ask.language) ? ask.language : 'auto'),
     // large-v3 ignores the Hinglish prompt and writes Devanagari, so Hinglish always uses turbo.
     model: ask.accuracy === 'better' && !hinglish ? 'whisper-large-v3' : 'whisper-large-v3-turbo',
   });
-  if (hinglish) query.set('prompt', HINGLISH_PROMPT);
+  if (hinglish || ask.prompt) query.set('prompt', ask.prompt || HINGLISH_PROMPT);
 
   onStage('uploading', null);
   let res: Response;

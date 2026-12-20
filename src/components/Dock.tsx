@@ -61,9 +61,6 @@ export function EditDock() {
       }}>
         <Scissors size={15} aria-hidden /> <span>Cut<span className={caption ? 'max-[389px]:hidden' : ''}> range</span></span>
       </button>}
-      {caption && hasVideo && <button type="button" className="flex h-10 items-center gap-1 rounded-full border border-line px-2 text-xs font-medium" onClick={() => setSheet('reference')}>
-        <Clapperboard size={15} aria-hidden className="max-[389px]:hidden" /> Style
-      </button>}
       {caption ? <CaptionScope /> : hasVideo && <span className="ml-auto text-xs text-secondary">Swipe to scrub · Pinch to zoom</span>}
     </div>
     <PhoneTimeline />
@@ -71,7 +68,6 @@ export function EditDock() {
       {selected ? (
         <>
           <DockButton icon={Check} label="Done" strong onClick={() => select(null)} />
-          {!caption && hasVideo && <DockButton icon={Clapperboard} label="Style" onClick={() => setSheet('reference')} />}
           <DockButton icon={caption ? Type : SlidersHorizontal} label={caption ? 'Edit text' : 'Adjust'} onClick={() => openSettings('Text')} />
           {caption && <DockButton icon={Palette} label="Fonts" onClick={() => openSettings('Styles')} />}
           {caption && <DockButton icon={SlidersHorizontal} label="Adjust" onClick={() => openSettings('Adjust')} />}

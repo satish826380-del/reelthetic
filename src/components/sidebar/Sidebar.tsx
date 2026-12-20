@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { AudioLines, Clapperboard, Film, Type, WandSparkles, type LucideIcon } from 'lucide-react';
+import { AudioLines, Film, Type, WandSparkles, type LucideIcon } from 'lucide-react';
 import { useState, type ComponentType } from 'react';
 import { cx } from '../../lib/utils';
 import { useEditor } from '../../store/editor';
@@ -8,12 +8,10 @@ import { IconButton } from '../ui/IconButton';
 import { AudioTab } from './AudioTab';
 import { EffectsTab } from './EffectsTab';
 import { MediaTab } from './MediaTab';
-import { StyleTab } from './StyleTab';
 import { TextTab } from './TextTab';
 
 export const TABS: { id: SidebarTab; name: string; icon: LucideIcon; panel: ComponentType }[] = [
   { id: 'media', name: 'Media', icon: Film, panel: MediaTab },
-  { id: 'reference', name: 'Style', icon: Clapperboard, panel: StyleTab },
   { id: 'text', name: 'Text', icon: Type, panel: TextTab },
   { id: 'audio', name: 'Audio', icon: AudioLines, panel: AudioTab },
   { id: 'effects', name: 'Effects', icon: WandSparkles, panel: EffectsTab },
@@ -97,7 +95,7 @@ export function Sidebar({ compact }: { compact: boolean }) {
 }
 
 export function Panel({ tab }: { tab: SidebarTab }) {
-  const Current = TABS.find((t) => t.id === tab)!.panel;
+  const Current = (TABS.find((t) => t.id === tab) ?? TABS[0]).panel;
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div key={tab} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="space-y-4 p-4">

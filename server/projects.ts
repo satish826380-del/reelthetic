@@ -9,7 +9,7 @@ import { all, exec, json, newId, now, one, tx } from './db/index.ts';
 import { probe, type ProbeInfo } from './media/ffmpeg.ts';
 import { sfxUrl } from './sfx.ts';
 import { appUrl, exists, hasStorage, put, signedUploadUrl, signedUrl, storageUrl } from './storage.ts';
-import { pausesOf } from './audioTranscripts.ts';
+import { cleanTranscript, pausesOf } from './audioTranscripts.ts';
 import type { Transcript } from '../src/types';
 
 export interface ProjectRow {
@@ -181,15 +181,9 @@ export async function mediaUploaded(user: User, mediaId: string, language: Langu
  */
 export async function saveMediaTranscript(user: User, mediaId: string, t: Transcript, language: Language) {
   const m = await ownMedia(user, mediaId);
-  const num = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n * 1000) / 1000 : 0);
-  const words = (Array.isArray(t?.words) ? t.words : []).slice(0, 100_000)
-    .filter((w) => w && typeof w.word === 'string' && w.word.trim())
-    .map((w) => ({ word: w.word.trim().slice(0, 100), start: num(w.start), end: num(w.end) }));
-  if (!words.length) throw new HttpError(400, 'The transcript has no words.');
-  const segments = (Array.isArray(t.segments) ? t.segments : []).slice(0, 20_000)
-    .filter((q) => q && typeof q.text === 'string').map((q) => ({ text: q.text.slice(0, 2000), start: num(q.start), end: num(q.end) }));
-  const duration = num(t.duration) || json<{ duration?: number }>(m.info, {}).duration || words[words.length - 1].end;
-  const clean = { language: typeof t.language === 'string' ? t.language.slice(0, 20) : '', text: words.map((w) => w.word).join(' '), words, segments, duration, source: 'editor' };
+  const clean = { ...cleanTranscript(t, json<{ duration?: number }>(m.info, {}).duration), source: 'editor' };
+  if (!clean.words.length) throw new HttpError(400, 'The transcript has no words.');
+  const { words, duration } = clean;
   const pauses = pausesOf(words, duration);
   // A running worker analysis will write its own transcript; otherwise this one is the analysis.
   await exec(`INSERT INTO media_analysis (media_id, status, language, transcript, pauses, updated_at) VALUES (?, 'done', ?, ?, ?, ?)

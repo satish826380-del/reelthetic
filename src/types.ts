@@ -7,7 +7,7 @@ export type CaptionStyle =
   | 'apple-clean' | 'shadow-pop' | 'shiny-sweep' | 'smooth-cross' | 'sliding-neon' | 'super-trendy' | 'smooth-fade' | 'smooth-slide' | 'hero-italic' | 'jatho-stack'
   | 'bounce-stack' | 'broken-glitch' | 'flicker-glow' | 'gradient-text' | 'metallic-serif' | 'pure-white' | 'karaoke-highlight' | 'gold-serif-keyword' | 'neon-money' | 'script-accent';
 export type Transition = 'cut' | 'fade' | 'dip' | 'punch' | 'slide' | 'glitch';
-export type SidebarTab = 'media' | 'reference' | 'text' | 'audio' | 'effects';
+export type SidebarTab = 'media' | 'text' | 'audio' | 'effects';
 export type Mode = 'auto' | 'edit';
 export type Tool = 'select' | 'razor';
 
