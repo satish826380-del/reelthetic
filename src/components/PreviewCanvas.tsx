@@ -33,11 +33,21 @@ export function PreviewCanvas({ w, h, onPick }: { w: number; h: number; onPick?:
   return (
     <div data-reel-screen className="absolute inset-0" onClick={onPick}>
       {/* The players stay in the page, under the canvas, so the browser keeps decoding them. */}
-      <div ref={holder} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" />
-      <canvas ref={canvas} width={w * 2} height={h * 2} aria-hidden className="pointer-events-none absolute inset-0 size-full bg-black" />
+      <div ref={holder} aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-black" />
+      <canvas ref={canvas} width={w * 2} height={h * 2} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
     </div>
   );
 }
+
+/**
+ * Phones and tablets show the footage as the <video> itself, placed with CSS, and the canvas draws only
+ * what goes on top. Copying every video frame into a canvas is cheap on a computer but slow on phones
+ * (iPhones above all), and was what still made playback stutter there. The canvas path is kept for what
+ * needs the pixels: words behind the person, opening effects and drawn scenes.
+ */
+const NATIVE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+
+const cssTransform = (t: { x: number; y: number; scale: number; rotation: number }) => `translate(${t.x}%, ${t.y}%) rotate(${t.rotation}deg) scale(${t.scale})`;
 
 /** Whether players can say when they present a new frame. Without it, the shot is redrawn as time moves. */
 const RVFC = typeof HTMLVideoElement !== 'undefined' && 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
@@ -236,6 +246,20 @@ class Renderer {
     const player = this.syncPlayers(video, upcoming, now, playing);
     const local = video ? now - video.start : 0;
 
+    // Whether the footage can show as the video element itself (phones), with only the overlays drawn here.
+    const opening = !!video && showsStartFx(s.startFx, now, playing);
+    const source = video ? video.videoUrl ?? video.scene ?? video.id : '';
+    const depth = !!video?.videoUrl && !opening && !matteBroken() && captions.some(hasDepth);
+    // Not waiting for readyState: while a player seeks, the element keeps showing its last frame by itself.
+    const native = NATIVE && !!video && !video.scene && !opening && !depth && !!player;
+    this.showNative(native ? player : null, native ? transformAt(video!, local) : null);
+    if (native) return this.drawOverlays(captions, now);
+    if (this.wasNative) {
+      // Back to drawing the shot here: start from a clean slate.
+      this.wasNative = false;
+      this.shotKey = this.pictureKey = this.captionKey = this.nativeKey = '';
+    }
+
     // 1. The shot, redrawn only when its picture or placement changes.
     let image: HTMLVideoElement | HTMLCanvasElement | null = null;
     let frameId = '';
@@ -264,11 +288,8 @@ class Renderer {
     }
     // Not loaded yet (a seek, a new file): keep the last frame rather than flash black.
 
-    // 2. The opening effect covers the shot while it runs.
-    const opening = !!video && showsStartFx(s.startFx, now, playing);
+    // 2. The opening effect covers the shot while it runs (`opening`, above).
     // 3. Words behind the person, when there's a cutout of them.
-    const source = video ? video.videoUrl ?? video.scene ?? video.id : '';
-    const depth = !!video?.videoUrl && !opening && !matteBroken() && captions.some(hasDepth);
     const mask = depth && this.mask?.source === source ? this.mask.canvas : null;
 
     // Captions are cached: redrawn only when one of them looks different (an animation step, a new word),
@@ -309,6 +330,30 @@ class Renderer {
   }
 
   private behindCount = 0;
+  private wasNative = false;
+  private nativeKey = '';
+
+  /** Shows `shown` as itself, placed like drawShot would, and hides the other players. Null: all hidden under the canvas. */
+  private showNative(shown: Player | null, t: ReturnType<typeof transformAt> | null) {
+    for (const p of this.players.values()) {
+      const on = p === shown && t;
+      const opacity = on ? String(t.opacity) : NATIVE ? '0' : '';
+      const transform = on ? cssTransform(t) : '';
+      if (p.el.style.opacity !== opacity) p.el.style.opacity = opacity;
+      if (p.el.style.transform !== transform) p.el.style.transform = transform;
+    }
+  }
+
+  /** Native mode: the canvas is see-through, with the captions only, redrawn when they change. */
+  private drawOverlays(captions: Clip[], now: number) {
+    const { W, H, ctx } = this;
+    const key = `native:${this.fonts}:${captions.map((c) => `${c.id}.${versionOf(c)}~${captionState(c, now - c.start, W, H, CAPTION_FPS)}`).join(',')}`;
+    this.wasNative = true;
+    if (key === this.nativeKey) return;
+    this.nativeKey = key;
+    ctx.clearRect(0, 0, W, H);
+    for (const c of captions) drawCaption(ctx, c, now - c.start, W, H);
+  }
   private clockFrame = -1;
 
   /** Finds the person in the shot, one frame at a time, so the words behind them keep up. */
