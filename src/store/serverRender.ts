@@ -1,3 +1,4 @@
+import { ALL_FORMATS, BlobSource, Input } from 'mediabunny';
 import { create } from 'zustand';
 import { timelineFromEditor } from '../lib/timeline/fromEditor';
 import { parseTimeline } from '../lib/timeline/schema';
@@ -5,6 +6,7 @@ import { timelineToEditor, type TimelineHeader } from '../lib/timeline/toEditor'
 import { fileFor } from '../lib/upload';
 import { useEditor } from './editor';
 import { useJobs } from './jobs';
+import type { Transcript } from '../types';
 
 /**
  * Renders on the render worker: makes (once) a server project for this editor project, uploads the
@@ -87,8 +89,10 @@ const LINK = 'reelthetic:server-project';
 
 interface Link {
   projectId: string;
-  /** Uploaded files, by name/size/date (blob URLs change on every reload). */
+  /** Server media id of each registered file, by name/size/date (blob URLs change on every reload). */
   uploads: Record<string, string>;
+  /** Files whose bytes are in storage (registered files may have only their info and transcript). */
+  stored?: Record<string, boolean>;
   /** The loaded timeline's other fields (preset, grade, music, loudness), kept when the edit is saved again. */
   header?: TimelineHeader | null;
 }
@@ -110,8 +114,15 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+let linking: Promise<Link> | null = null;
+
 /** The server project this editor session is linked to, made on first use. */
-async function ensureLink(): Promise<Link> {
+function ensureLink(): Promise<Link> {
+  linking ??= makeLink().finally(() => (linking = null));
+  return linking;
+}
+
+async function makeLink(): Promise<Link> {
   let link = readLink();
   if (link) {
     const ok = await fetch(`/api/projects/${link.projectId}`).then((r) => r.ok).catch(() => false);
@@ -170,26 +181,77 @@ export const useProjectStyle = create<{
   },
 }));
 
-/** Uploads one file with progress (fetch can't report upload progress). */
-function upload(projectId: string, file: File, onProgress: (p: number) => void) {
-  return new Promise<string>((resolve, reject) => {
+/** The editor's language names, as the server's analysis takes them. */
+const serverLanguage = (l: string) => ({ english: 'en', hindi: 'hi', hinglish: 'hinglish' } as Record<string, string>)[l] ?? (['auto', 'hi', 'en', 'hinglish'].includes(l) ? l : 'auto');
+
+/** What the server needs to know about a file, read here (the server may have no ffprobe). */
+async function readInfo(file: File) {
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  const [video, audio, duration] = await Promise.all([input.getPrimaryVideoTrack(), input.getPrimaryAudioTrack(), input.computeDuration()]);
+  const kind: 'video' | 'audio' = video ? 'video' : 'audio';
+  return { kind, info: { duration, size_bytes: file.size, width: video?.displayWidth, height: video?.displayHeight, has_audio: !!audio } };
+}
+
+/** PUTs a file straight into storage with progress (fetch can't report upload progress). */
+function put(url: string, file: File, onProgress: (p: number) => void) {
+  return new Promise<void>((resolve, reject) => {
     const x = new XMLHttpRequest();
-    const lang = useJobs.getState().language;
-    const language = ['auto', 'hi', 'en', 'hinglish'].includes(lang) ? lang : 'auto';
-    x.open('POST', `/api/projects/${projectId}/media?name=${encodeURIComponent(file.name)}&language=${language}`);
+    x.open('PUT', url);
+    x.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+    x.setRequestHeader('x-upsert', 'true');
     x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    x.onload = () => {
-      try {
-        const body = JSON.parse(x.responseText);
-        if (x.status >= 300) reject(new Error(body.error ?? `Upload failed (${x.status})`));
-        else resolve(body.media.id as string);
-      } catch {
-        reject(new Error(`Upload failed (${x.status})`));
-      }
-    };
-    x.onerror = () => reject(new Error('Upload failed. Is the app server running?'));
+    x.onload = () => (x.status < 300 ? resolve() : reject(new Error(`Storage upload failed (${x.status}): ${x.responseText.slice(0, 200)}`)));
+    x.onerror = () => reject(new Error('The upload to storage failed. Check your connection and try again.'));
     x.send(file);
   });
+}
+
+const syncing = new Map<string, Promise<string>>();
+
+/**
+ * Registers `file` (once) with the linked server project, so Claude's connector sees it, and uploads
+ * it straight to storage when the server can take it. Gives the server media id.
+ */
+export function syncMedia(file: File, onProgress: (p: number) => void = () => {}): Promise<string> {
+  const key = fileKey(file);
+  let job = syncing.get(key);
+  if (!job) {
+    job = (async () => {
+      const link = await ensureLink();
+      link.stored ??= {};
+      if (link.uploads[key]) return link.uploads[key];
+      const { kind, info } = await readInfo(file);
+      const { media, upload_url } = await call<{ media: { id: string }; upload_url: string | null }>(
+        `/api/projects/${link.projectId}/media/register`, { method: 'POST', body: JSON.stringify({ name: file.name, kind, info }) });
+      link.uploads[key] = media.id;
+      writeLink(link);
+      if (upload_url) {
+        await put(upload_url, file, onProgress);
+        await call(`/api/media/${media.id}/uploaded`, { method: 'POST', body: JSON.stringify({ language: serverLanguage(useJobs.getState().language) }) });
+        link.stored![key] = true;
+        writeLink(link);
+      }
+      return media.id;
+    })();
+    syncing.set(key, job);
+    job.catch(() => syncing.delete(key));
+  }
+  return job;
+}
+
+/** Imported files are added to the server project in the background; signed out, nothing happens. */
+export function syncInBackground(file: File) {
+  syncMedia(file).catch((e) => console.info('[sync] not added to the server project:', (e as Error).message));
+}
+
+/** Keeps a transcript made in the editor on the server, where Claude's get_project reads it. */
+export async function syncTranscript(file: File, transcript: Transcript, language: string) {
+  try {
+    const id = await syncMedia(file);
+    await call(`/api/media/${id}/transcript`, { method: 'PUT', body: JSON.stringify({ transcript, language: serverLanguage(language) }) });
+  } catch (e) {
+    console.info('[sync] transcript not saved to the server project:', (e as Error).message);
+  }
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -257,21 +319,19 @@ export const useServerRender = create<ServerRenderState>()((set, get) => ({
     try {
       set({ state: { phase: 'preparing', stage: 'Connecting', progress: null } });
       const { clips, aspect } = useEditor.getState();
-      const link = await ensureLink();
+      let link = await ensureLink();
       const urls = [...new Set(clips.filter((c) => c.track === 'video' && c.videoUrl && !c.scene).map((c) => c.videoUrl!))];
       const ids = new Map<string, string>();
       for (const [i, url] of urls.entries()) {
         const file = fileFor(url);
         if (!file) continue;
-        const key = fileKey(file);
-        if (!link.uploads[key]) {
-          const label = urls.length > 1 ? `Uploading video ${i + 1} of ${urls.length}` : 'Uploading your video';
-          link.uploads[key] = await upload(link.projectId, file, (p) => set({ state: { phase: 'preparing', stage: label, progress: p } }));
-          writeLink(link);
-        }
-        ids.set(url, link.uploads[key]);
-        watchAnalysis(link.uploads[key]);
+        const label = urls.length > 1 ? `Uploading video ${i + 1} of ${urls.length}` : 'Uploading your video';
+        const id = await syncMedia(file, (p) => set({ state: { phase: 'preparing', stage: label, progress: p } }));
+        if (!readLink()?.stored?.[fileKey(file)]) throw new Error('The server can’t store videos yet: set SUPABASE_SECRET_KEY on the server, then reimport the video.');
+        ids.set(url, id);
+        watchAnalysis(id);
       }
+      link = readLink() ?? link;
       const { timeline, warnings } = timelineFromEditor(clips, aspect, (url) => ids.get(url), link.header, (url) => get().sfxIds[url]);
       if (!timeline.shots?.length) throw new Error('There’s no uploaded footage on the timeline to render.');
       set({ state: { phase: 'preparing', stage: 'Saving the edit', progress: null } });

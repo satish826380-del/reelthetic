@@ -54,6 +54,33 @@ export async function put(key: string, body: ReadableStream | Readable | Uint8Ar
   return bytes;
 }
 
+/** Whether file storage is set up (it needs SUPABASE_SECRET_KEY on the server). */
+export const hasStorage = () => !!(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
+
+/**
+ * A one-time link the browser can PUT a file to, straight into the bucket, so big videos never pass
+ * through the app server (Vercel refuses request bodies over 4.5 MB). Valid two hours.
+ */
+export async function signedUploadUrl(key: string) {
+  const { url, headers } = supabase();
+  const res = await fetch(`${url}/storage/v1/object/upload/sign/${BUCKET}/${checkKey(key).split('/').map(encodeURIComponent).join('/')}`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json', 'x-upsert': 'true' },
+    body: '{}',
+  });
+  if (!res.ok) throw new Error(`Storage refused an upload link (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  const { url: path } = (await res.json()) as { url?: string };
+  if (!path) throw new Error('Storage gave no upload link.');
+  return `${url}/storage/v1${path}`;
+}
+
+/** Whether a stored file exists. */
+export async function exists(key: string) {
+  const { url, headers } = supabase();
+  const res = await fetch(`${url}/storage/v1/object/info/${BUCKET}/${checkKey(key).split('/').map(encodeURIComponent).join('/')}`, { headers });
+  return res.ok;
+}
+
 export async function remove(key: string) {
   const { url, headers } = supabase();
   await fetch(`${url}/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [checkKey(key)] }) });

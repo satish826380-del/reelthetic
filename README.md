@@ -31,7 +31,7 @@ Captions and the word-level transcript come from Groq's hosted Whisper. Calls ha
 
 1. Get a key at [console.groq.com](https://console.groq.com/keys).
 2. Copy `.env.example` to `.env` and set `GROQ_API_KEY`. Optionally set `GROQ_WHISPER_MODEL=whisper-large-v3` (better on Hindi-heavy audio; the default is `whisper-large-v3-turbo`). In the app, Accuracy "Better" picks `whisper-large-v3` too.
-3. Install ffmpeg and make sure `ffmpeg` and `ffprobe` are on the PATH (Windows: `winget install Gyan.FFmpeg`; macOS: `brew install ffmpeg`).
+3. Optional: install ffmpeg (`winget install Gyan.FFmpeg`, `brew install ffmpeg`). With it the server caches transcripts and re-asks Groq about stretches Whisper skipped; without it (Vercel) the audio goes to Groq as it is.
 4. Run `npm run dev`, import your footage and choose **Make my reel** in Auto mode. For an existing edit, open **Fine-tune → Text → Generate captions** (on phones, **Edit → Text**). **Regenerate captions** replaces the current text track in one undoable step.
 
 | Where | What |
@@ -41,7 +41,9 @@ Captions and the word-level transcript come from Groq's hosted Whisper. Calls ha
 | `src/lib/transcript.ts` | Calls the route and reads streamed progress and results |
 | `src/lib/captionTiming.ts` | Maps source timestamps to the edited reel and groups words into timed captions |
 
-Host it with the Node.js runtime, ffmpeg and the two cross-origin headers from `next.config.ts`. With server transcription, the app uploads the file to the Next.js server and sends extracted audio to Groq. If the route is missing or no key is configured, Whisper runs in the browser and downloads the model on first use.
+The browser takes the sound out of each video itself (`src/lib/speechAudio.ts`: mono Opus, or 16 kHz WAV where Opus can't be encoded) and sends only that, in parts under Vercel's 4.5 MB request limit. The video never leaves the device for transcription and no speech model is downloaded. If the server has no `GROQ_API_KEY`, the editor says so instead.
+
+Signed in, each imported video is also registered with the editor's server project (`/api/projects/:id/media/register`) and its transcript saved (`PUT /api/media/:id/transcript`), so Claude's connector sees the video, its words and pauses in `get_project`. With `SUPABASE_SECRET_KEY` set, the file itself goes straight from the browser to Supabase Storage through a signed upload link (never through the app server); the render worker needs that.
 
 Tests: `npm test`. The Groq test uses `tests/fixtures/sample.mp3` and is skipped when `GROQ_API_KEY` isn't set.
 

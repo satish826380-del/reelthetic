@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 
-// Lets the speech models use every processor core (threads need a cross-origin isolated page).
+// Cross-origin isolation, for the editor's video workers (SharedArrayBuffer).
 const isolated = [
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   { key: 'Cross-Origin-Embedder-Policy', value: 'credentialless' },
@@ -16,8 +16,6 @@ const config: NextConfig = {
   // Not on sign-in or the OAuth pages: Claude opens them in a pop-up and waits for it to report back,
   // and a same-origin opener policy cuts the pop-up off from Claude's window.
   headers: async () => [{ source: '/((?!signin|oauth/).*)', headers: isolated }],
-  // Node-only parts of transformers.js; the browser build never uses them.
-  turbopack: { resolveAlias: { sharp: { browser: './scripts/empty.js' }, 'onnxruntime-node': { browser: './scripts/empty.js' } } },
 };
 
 export default config;

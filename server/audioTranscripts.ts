@@ -82,7 +82,7 @@ export async function getTranscription(user: User, id: string) {
   if (!row) throw new HttpError(404, 'No such transcription.');
   const base = { transcription_id: row.id, name: row.name, status: row.status, error: row.error };
   if (row.status === 'waiting') {
-    return { ...base, note: row.upload_expires_at < nowS() ? 'The upload link expired before any audio arrived. Call start_transcription again.' : 'Waiting for the audio upload.' };
+    return { ...base, note: row.upload_expires_at < nowS() ? 'The upload link expired before any audio arrived. Call start_transcription again.' : 'Waiting for the audio upload. If your sandbox could not reach the upload_url, tell the user to allow this app\'s domain for code execution in Claude\'s settings, or to import the video in the Reelthetic editor and press Text → Generate captions.' };
   }
   if (row.status !== 'done') return base;
   const t = json<Transcript | null>(row.transcript, null);

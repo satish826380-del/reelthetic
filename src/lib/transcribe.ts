@@ -1,16 +1,12 @@
 import { useEditor } from '../store/editor';
 import { useJobs } from '../store/jobs';
 import type { CaptionStyle, Clip, Transcript, Word } from '../types';
-import { mixdown } from './audio';
 import { captionClip } from './autoEdit';
 import { reelTranscript, spokenSources, wordsToCues } from './captionTiming';
 import { fileFor } from './upload';
-import { totalDuration } from './clips';
-import { hasSpeechServer, NoServer, requestTranscript, TranscriptError, type Ask, type TranscriptStage } from './transcript';
-import type { Reply, Request } from './whisper.worker';
+import { hasSpeechServer, requestTranscript, TranscriptError, type Ask, type TranscriptStage } from './transcript';
+import { syncTranscript } from '../store/serverRender';
 
-const RATE = 16000;
-let worker: Worker | null = null;
 let active: AbortController | null = null;
 
 export const LANGUAGES: [string, string][] = [
@@ -23,32 +19,10 @@ export const LANGUAGES: [string, string][] = [
 export function cancelTranscribe() {
   active?.abort();
   active = null;
-  worker?.terminate();
-  worker = null;
   useJobs.setState({ captions: { state: 'idle' } });
 }
 
-function listen(request: Request, signal: AbortSignal, onStage: (stage: string, progress: number | null) => void) {
-  return new Promise<Word[]>((resolve, reject) => {
-    signal.throwIfAborted();
-    signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-    worker ??= new Worker(new URL('./whisper.worker.ts', import.meta.url), { type: 'module' });
-    worker.onerror = (e) => {
-      worker?.terminate();
-      worker = null;
-      reject(new Error(e.message || 'The speech model couldn’t start.'));
-    };
-    worker.onmessage = ({ data }: MessageEvent<Reply>) => {
-      if (data.type === 'loading') onStage('Downloading the speech model', data.progress);
-      else if (data.type === 'listening') onStage(data.stage ?? 'Listening to your video', data.progress ?? null);
-      else if (data.type === 'done') resolve(data.words);
-      else reject(new Error(data.message));
-    };
-    worker.postMessage(request, [request.audio.buffer]);
-  });
-}
-
-const STAGES: Record<TranscriptStage, string> = { uploading: 'Uploading your file', extracting: 'Taking out the audio', transcribing: 'Transcribing' };
+const STAGES: Record<TranscriptStage, string> = { extracting: 'Taking out the audio', uploading: 'Sending the audio', transcribing: 'Transcribing' };
 
 // Cache only successful requests for the same File and recognition settings.
 const results = new WeakMap<File, { language: string; accuracy: Ask['accuracy']; transcript: Transcript }>();
@@ -72,6 +46,8 @@ async function viaServer(ask: Ask, signal: AbortSignal, stage: (name: string, pr
         const transcript = await requestTranscript(file, ask, (s, p) => stage(STAGES[s] + of, p), signal);
         got[m.id] = transcript;
         if (transcript.words.length && !transcript.incomplete) results.set(file, { ...ask, transcript });
+        // So Claude's connector sees this video and its words too.
+        void syncTranscript(file, transcript, ask.language);
       } catch (error) {
         // A silent shot must not prevent the other recordings from being captioned.
         if (!(error instanceof TranscriptError && error.code === 'no-audio')) throw error;
@@ -99,26 +75,12 @@ export async function transcribe(style?: CaptionStyle, color?: string, like?: Cl
   };
   stage('Getting the audio', null);
   try {
-    let total = totalDuration(own);
-    let words: Word[];
-    let got: Record<string, Transcript> = {};
-    try {
-      if (!(await hasSpeechServer())) throw new NoServer();
-      signal.throwIfAborted();
-      got = await viaServer({ language, accuracy }, signal, stage);
-      const reel = reelTranscript(clips, useEditor.getState().media, got);
-      total = reel.duration;
-      words = reel.words.map((w) => ({ text: w.word, start: w.start, end: w.end }));
-    } catch (e) {
-      signal.throwIfAborted();
-      if (!(e instanceof NoServer)) throw e;
-      const full = (track: string) => own.filter((c) => c.track === track).map((c) => ({ ...c, volume: 1 }));
-      const sound = (await mixdown(full('video'), [], total, RATE, 1)) ?? (await mixdown(full('audio'), [], total, RATE, 1));
-      signal.throwIfAborted();
-      if (!sound) return fail('No audio could be read. Check the file and try again.');
-      stage('Starting the speech model', null);
-      words = await listen({ audio: sound.getChannelData(0).slice(), language, accuracy }, signal, stage);
-    }
+    if (!(await hasSpeechServer())) return fail('Transcription isn’t available: the server has no Groq key or can’t be reached. Try again in a moment.');
+    signal.throwIfAborted();
+    const got = await viaServer({ language, accuracy }, signal, stage);
+    const reel = reelTranscript(clips, useEditor.getState().media, got);
+    const total = reel.duration;
+    const words: Word[] = reel.words.map((w) => ({ text: w.word, start: w.start, end: w.end }));
     signal.throwIfAborted();
     const state = useEditor.getState();
     if (state.clips !== clips) return fail('The timeline changed. Try again to caption the current edit.');

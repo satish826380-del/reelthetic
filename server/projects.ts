@@ -8,7 +8,9 @@ import { HttpError, type User } from './auth.ts';
 import { all, exec, json, newId, now, one, tx } from './db/index.ts';
 import { probe, type ProbeInfo } from './media/ffmpeg.ts';
 import { sfxUrl } from './sfx.ts';
-import { appUrl, put, signedUrl, storageUrl } from './storage.ts';
+import { appUrl, exists, hasStorage, put, signedUploadUrl, signedUrl, storageUrl } from './storage.ts';
+import { pausesOf } from './audioTranscripts.ts';
+import type { Transcript } from '../src/types';
 
 export interface ProjectRow {
   id: string;
@@ -112,6 +114,90 @@ export async function addMedia(user: User, projectId: string, name: string, body
   await touch(projectId);
   if (kind === 'video') await queuePrepare(projectId, id, language);
   return mediaOut((await one<MediaRow>('SELECT * FROM media WHERE id = ?', id))!);
+}
+
+/** What the browser read about a file it registers (no ffprobe on hosts like Vercel). */
+export interface ClientInfo {
+  duration: number;
+  size_bytes: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  has_audio?: boolean;
+}
+
+const finite = (n: unknown, max: number) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= max ? n : 0);
+
+/**
+ * Adds a file the editor holds to the project without sending it through the app server: the row is
+ * made from what the browser read, and, when storage is set up, a one-time link is returned so the
+ * browser uploads the file straight to the bucket. Claude sees the media as soon as it's registered.
+ */
+export async function registerMedia(user: User, projectId: string, name: string, kind: 'video' | 'audio', c: ClientInfo) {
+  await ownProject(user, projectId);
+  // The same file registered again (a retried or interrupted request) is the same media.
+  const size = Math.round(finite(c.size_bytes, 1e12));
+  const same = await one<MediaRow>("SELECT * FROM media WHERE project_id = ? AND name = ? AND kind = ? AND (info::jsonb->>'size_bytes')::bigint = ? ORDER BY created_at LIMIT 1",
+    projectId, name.slice(0, 200), kind, size);
+  if (same) {
+    const stored = hasStorage() && (await exists(same.storage_key).catch(() => false));
+    const upload_url = hasStorage() && !stored ? await signedUploadUrl(same.storage_key).catch(() => null) : null;
+    return { media: mediaOut(same), upload_url };
+  }
+  const id = newId();
+  const ext = EXT.test(extname(name)) ? extname(name).toLowerCase() : kind === 'audio' ? '.m4a' : '.mp4';
+  const key = `originals/${id}${ext}`;
+  const width = Math.round(finite(c.width, 16384));
+  const height = Math.round(finite(c.height, 16384));
+  const info: ProbeInfo = {
+    duration: finite(c.duration, 86400),
+    size_bytes: size,
+    format: ext.slice(1),
+    video: kind === 'video' ? { codec: '', width, height, rotation: 0, fps: finite(c.fps, 240) || 30, display_width: width, display_height: height, pix_fmt: '' } : null,
+    audio: c.has_audio === false ? null : { codec: '', sample_rate: 48000, channels: 2 },
+  };
+  await exec('INSERT INTO media (id, project_id, kind, name, storage_key, info) VALUES (?, ?, ?, ?, ?, ?)', id, projectId, kind, name.slice(0, 200), key, JSON.stringify(info));
+  await touch(projectId);
+  const upload_url = hasStorage() ? await signedUploadUrl(key).catch((e) => (console.warn('[media] upload link:', (e as Error).message), null)) : null;
+  return { media: mediaOut((await one<MediaRow>('SELECT * FROM media WHERE id = ?', id))!), upload_url };
+}
+
+async function ownMedia(user: User, mediaId: string) {
+  const m = await one<MediaRow>('SELECT m.* FROM media m JOIN projects p ON p.id = m.project_id WHERE m.id = ? AND p.user_id = ?', mediaId, user.id);
+  if (!m) throw new HttpError(404, 'No such media.');
+  return m;
+}
+
+/** After the browser's direct upload: checks the file arrived and queues its analysis (needs the render worker). */
+export async function mediaUploaded(user: User, mediaId: string, language: Language) {
+  const m = await ownMedia(user, mediaId);
+  if (!(await exists(m.storage_key))) throw new HttpError(409, 'The file hasn’t arrived in storage yet.');
+  return m.kind === 'video' ? await queuePrepare(m.project_id, m.id, language) : null;
+}
+
+/**
+ * Keeps a transcript the editor made (Groq, through /api/transcribe) on the media, so Claude's
+ * get_project has the words and pauses even when no render worker has analysed the video.
+ */
+export async function saveMediaTranscript(user: User, mediaId: string, t: Transcript, language: Language) {
+  const m = await ownMedia(user, mediaId);
+  const num = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n * 1000) / 1000 : 0);
+  const words = (Array.isArray(t?.words) ? t.words : []).slice(0, 100_000)
+    .filter((w) => w && typeof w.word === 'string' && w.word.trim())
+    .map((w) => ({ word: w.word.trim().slice(0, 100), start: num(w.start), end: num(w.end) }));
+  if (!words.length) throw new HttpError(400, 'The transcript has no words.');
+  const segments = (Array.isArray(t.segments) ? t.segments : []).slice(0, 20_000)
+    .filter((q) => q && typeof q.text === 'string').map((q) => ({ text: q.text.slice(0, 2000), start: num(q.start), end: num(q.end) }));
+  const duration = num(t.duration) || json<{ duration?: number }>(m.info, {}).duration || words[words.length - 1].end;
+  const clean = { language: typeof t.language === 'string' ? t.language.slice(0, 20) : '', text: words.map((w) => w.word).join(' '), words, segments, duration, source: 'editor' };
+  const pauses = pausesOf(words, duration);
+  // A running worker analysis will write its own transcript; otherwise this one is the analysis.
+  await exec(`INSERT INTO media_analysis (media_id, status, language, transcript, pauses, updated_at) VALUES (?, 'done', ?, ?, ?, ?)
+        ON CONFLICT(media_id) DO UPDATE SET transcript = excluded.transcript, pauses = excluded.pauses, language = excluded.language,
+          status = CASE WHEN media_analysis.status = 'running' THEN media_analysis.status ELSE 'done' END, updated_at = excluded.updated_at`,
+    m.id, language, JSON.stringify(clean), JSON.stringify(pauses), now());
+  await touch(m.project_id);
+  return { words: words.length, pauses: pauses.length };
 }
 
 export const mediaOut = (m: MediaRow) => ({

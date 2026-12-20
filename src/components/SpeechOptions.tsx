@@ -28,7 +28,7 @@ export function SpeechOptions() {
             onChange={(value) => useJobs.setState({ accuracy: value })} />
         </div>
       )}
-      <p className="text-xs leading-relaxed text-secondary">{privacyNote(server, language, accuracy)}</p>
+      <p className="text-xs leading-relaxed text-secondary">{privacyNote(server)}</p>
     </div>
   );
 }

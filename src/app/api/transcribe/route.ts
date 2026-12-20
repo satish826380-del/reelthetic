@@ -1,20 +1,22 @@
 /**
  * POST /api/transcribe: runs Groq's Whisper on the server, so GROQ_API_KEY never reaches the browser.
  *
- * Body: the video file, raw (Content-Type: video/* or audio/*).
+ * Body: raw audio (the browser takes the sound out of the video first, so it is small: Ogg/Opus or WAV,
+ * under Vercel's 4.5 MB request limit), or a small video. Where ffmpeg exists the full pipeline runs
+ * (caching, refilling skipped speech); where it doesn't (Vercel), the audio goes to Groq as it is.
  * Query: language=auto|hi|en|…, model=whisper-large-v3-turbo|whisper-large-v3, prompt=spelling hints.
  * Reply: newline-delimited JSON, one line per step:
  *   {"stage":"extracting"}  {"stage":"transcribing","progress":0}  {"stage":"done","transcript":{…}}
  * or, on failure, {"error":"Readable message","code":"daily-limit"}.
  */
 import { createWriteStream } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as WebStream } from 'node:stream/web';
-import { MODELS, TranscribeError, transcribeVideo, type WhisperModel } from '../../../../server/transcribe';
+import { MODELS, TranscribeError, transcribeAudio, transcribeVideo, type WhisperModel } from '../../../../server/transcribe';
 
 export const runtime = 'nodejs';
 // Long videos take a while: ffmpeg, then up to several Groq requests.
@@ -25,7 +27,7 @@ const MAX_UPLOAD = 2 * 1024 ** 3;
 
 const fail = (status: number, error: string, code = 'failed') => Response.json({ error, code }, { status });
 
-/** Tells the app the server is here (it falls back to on-device Whisper when it isn't). */
+/** Tells the app whether transcription is set up here. */
 export function GET() {
   return new Response(null, { status: process.env.GROQ_API_KEY ? 204 : 503, headers: { 'Cache-Control': 'no-store' } });
 }
@@ -39,7 +41,9 @@ export async function POST(request: Request) {
   const query = new URL(request.url).searchParams;
   const model = query.get('model');
   const dir = await mkdtemp(join(tmpdir(), 'reelthetic-upload-'));
-  const file = join(dir, 'upload');
+  const type = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
+  const ext = type.includes('ogg') || type.includes('opus') ? 'ogg' : type.includes('wav') ? 'wav' : type.includes('webm') ? 'webm' : type.includes('mpeg') || type.includes('mp3') ? 'mp3' : type.includes('flac') ? 'flac' : 'mp4';
+  const file = join(dir, `upload.${ext}`);
   try {
     await pipeline(Readable.fromWeb(request.body as WebStream), createWriteStream(file));
   } catch {
@@ -55,13 +59,21 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (line: object) => !signal.aborted && controller.enqueue(encoder.encode(`${JSON.stringify(line)}\n`));
       try {
-        const transcript = await transcribeVideo(file, {
-          apiKey, signal,
+        const options = {
+          signal,
           language: query.get('language') ?? 'auto',
           model: (MODELS as readonly string[]).includes(model ?? '') ? (model as WhisperModel) : undefined,
           prompt: query.get('prompt') ?? undefined,
-          onStage: (stage, progress) => send({ stage, progress }),
-        });
+        };
+        let transcript;
+        try {
+          transcript = await transcribeVideo(file, { ...options, apiKey, onStage: (stage, progress) => send({ stage, progress }) });
+        } catch (e) {
+          // No ffmpeg on this host (Vercel): the browser already sent small audio, which Groq takes as it is.
+          if (!(e instanceof TranscribeError && e.code === 'no-ffmpeg')) throw e;
+          send({ stage: 'transcribing', progress: 0 });
+          transcript = await transcribeAudio(new File([await readFile(file)], `audio.${ext}`, { type: type || 'application/octet-stream' }), options);
+        }
         send({ stage: 'done', transcript });
       } catch (e) {
         if (signal.aborted) return;
