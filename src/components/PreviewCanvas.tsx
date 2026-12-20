@@ -3,7 +3,7 @@ import { captionState, drawCaption, hasDepth, loadCaptionFonts } from '../lib/ca
 import { clockTime, onClock } from '../lib/clock';
 import { transformAt } from '../lib/clips';
 import { MATTE_FPS, drawPerson, matteBroken, personMask } from '../lib/matte';
-import { previewUrl } from '../lib/proxy';
+import { HOLD_FOR_PROXY, previewUrl, proxyPending } from '../lib/proxy';
 import { drawScene } from '../lib/scenes';
 import { drawShot } from '../lib/shotFrame';
 import { NEEDS_PERSON, drawStartFx } from '../lib/startFx';
@@ -114,7 +114,7 @@ class Renderer {
     );
     this.off.push(
       useEditor.subscribe((s, was) => {
-        if (s.clips !== was.clips || s.tracks !== was.tracks || s.volume !== was.volume || s.playing !== was.playing || s.startFx !== was.startFx || s.proxies !== was.proxies) this.invalidate();
+        if (s.clips !== was.clips || s.tracks !== was.tracks || s.volume !== was.volume || s.playing !== was.playing || s.startFx !== was.startFx || s.proxies !== was.proxies || s.proxyProgress !== was.proxyProgress) this.invalidate();
       }),
     );
     void loadCaptionFonts().then(() => {
@@ -181,7 +181,11 @@ class Renderer {
   /** Plays, pauses and seeks the players to match the clock. Returns the one on screen. */
   private syncPlayers(video: Clip | undefined, upcoming: Clip | undefined, now: number, playing: boolean): Player | null {
     const s = useEditor.getState();
-    const source = (c: Clip) => previewUrl(c.motion?.url ?? c.videoUrl, s.proxies);
+    // On phones a file still being optimised isn't loaded at all: the preview waits for its copy.
+    const source = (c: Clip) => {
+      const url = c.motion?.url ?? c.videoUrl;
+      return HOLD_FOR_PROXY && proxyPending(url, s.proxyProgress) ? undefined : previewUrl(url, s.proxies);
+    };
     const live = video && !video.scene ? source(video) : undefined;
     const nextUrl = upcoming && !upcoming.scene ? source(upcoming) : undefined;
     const stamp = performance.now();

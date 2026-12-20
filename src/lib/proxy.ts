@@ -68,21 +68,41 @@ function stillUsed(src: string) {
   return s.media.some((m) => m.videoUrl === src) || s.clips.some((c) => c.videoUrl === src);
 }
 
+/**
+ * Phones and tablets wait for the preview copy instead of playing the original: decoding full-size
+ * phone footage while the copy is being made is what makes the editor stutter there.
+ */
+export const HOLD_FOR_PROXY = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+
+/** True while `url` is queued or being converted, so the preview should wait for its copy. */
+export const proxyPending = (url: string | undefined, progress = useEditor.getState().proxyProgress) => !!url && progress[url] !== undefined;
+
+function clearProgress(src: string) {
+  const s = useEditor.getState();
+  if (s.proxyProgress[src] === undefined) return;
+  const { [src]: _, ...rest } = s.proxyProgress;
+  s.set({ proxyProgress: rest });
+}
+
 /** Converts one original, after any already queued. One at a time keeps the encoder and memory free. */
 function make(src: string) {
-  if (queued.has(src)) return;
+  if (queued.has(src) || broken) return;
   const file = fileFor(src);
   if (!file) return;
   queued.add(src);
+  // Marked as waiting from the start, so the preview holds even while an earlier file converts.
+  const s = useEditor.getState();
+  s.set({ proxyProgress: { ...s.proxyProgress, [src]: 0 } });
   chain = chain.then(
     () =>
       new Promise<void>((resolve) => {
         const wk = start();
-        if (!wk || !stillUsed(src)) return resolve();
+        if (!wk || !stillUsed(src)) {
+          clearProgress(src);
+          return resolve();
+        }
         const id = ++nextId;
         waiting.set(id, { src, resolve });
-        const s = useEditor.getState();
-        s.set({ proxyProgress: { ...s.proxyProgress, [src]: 0 } });
         wk.postMessage({ id, file });
       }),
   );
@@ -116,5 +136,6 @@ export function startProxies() {
   scan();
   return useEditor.subscribe((s, was) => {
     if (s.media !== was.media || s.clips !== was.clips) scan();
+    if (HOLD_FOR_PROXY && s.playing && Object.keys(s.proxyProgress).length) s.set({ playing: false });
   });
 }

@@ -1,9 +1,10 @@
-import { Maximize, Minimize, ScanLine, Volume2, VolumeX } from 'lucide-react';
+import { Loader2, Maximize, Minimize, ScanLine, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { clamp, cx, timecode } from '../lib/utils';
 import { presetOf } from '../lib/captions';
 import { useJobs } from '../store/jobs';
+import { HOLD_FOR_PROXY } from '../lib/proxy';
 import { useDuration, useEditor } from '../store/editor';
 import { FRAMES } from './ReelScreen';
 import { PreviewCanvas } from './PreviewCanvas';
@@ -154,15 +155,31 @@ function Live({ w, h }: { w: number; h: number }) {
   );
 }
 
-/** While a fast preview copy is being made, says so; the original plays meanwhile. */
+/**
+ * While a fast preview copy is being made, says so. On computers the original plays meanwhile; on
+ * phones the preview waits behind a loading screen until the copy is ready, then plays smoothly.
+ */
 function ProxyBadge() {
   const progress = Object.values(useEditor((s) => s.proxyProgress));
   if (!progress.length) return null;
   const done = Math.round((progress.reduce((a, b) => a + b, 0) / progress.length) * 100);
+  if (!HOLD_FOR_PROXY)
+    return (
+      <span role="status" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-2.5 py-1 text-2xs font-medium text-white">
+        Optimising preview {done}%
+      </span>
+    );
   return (
-    <span role="status" className="pointer-events-none absolute left-1/2 top-3 z-10 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/75 px-2.5 py-1 text-2xs font-medium text-white">
-      Optimising preview {done}%
-    </span>
+    <div role="status" aria-live="polite" className="absolute inset-0 z-30 grid place-items-center bg-black/80 backdrop-blur-sm">
+      <div className="flex w-[70%] max-w-[240px] flex-col items-center gap-3 text-center">
+        <Loader2 size={26} className="animate-spin text-white/80" aria-hidden />
+        <p className="text-[14px] font-medium text-white">Getting your video ready</p>
+        <div className="h-1 w-full overflow-hidden rounded-full bg-white/15">
+          <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.max(3, done)}%` }} />
+        </div>
+        <p className="text-[12px] leading-snug text-white/60">{done}% · Making a light copy so it plays smoothly on your phone.</p>
+      </div>
+    </div>
   );
 }
 
