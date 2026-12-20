@@ -1,14 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Columns3, Columns4, Maximize2, Search, X } from 'lucide-react';
+import { Check, Columns3, Columns4, Copy, Maximize2, Search, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { CaptionSample } from '../../components/CaptionText';
-import { SAMPLES } from '../../components/CaptionStyles';
-import { CAPTION_GROUPS, CAPTION_PRESETS } from '../../lib/captions';
+import { PLAYABLE_STYLES, type StyleCard } from '../../data/styles';
 import { MOTION_STYLES, type MotionStyle } from '../../lib/motionStyles';
 import { cx } from '../../lib/utils';
-import type { CaptionStyle } from '../../types';
 
-export type Shelf = 'captions' | 'motion';
+export type Shelf = 'styles' | 'motion';
 type Sort = 'Featured' | 'A–Z';
 
 interface Item {
@@ -20,13 +17,13 @@ interface Item {
 }
 
 const SHELVES: Record<Shelf, { label: string; one: string; items: Item[]; groups: string[]; note: string; more: string }> = {
-  captions: {
-    label: 'Caption looks',
-    one: 'Caption look',
-    items: CAPTION_PRESETS.map((p) => ({ id: p.id, name: p.name, group: p.group, pill: p.depth ? 'Depth' : undefined })),
-    groups: CAPTION_GROUPS,
-    note: 'Captions come from what’s said in your video, word by word. Depth looks put words behind the speaker.',
-    more: 'Pick one here or in the editor, then change any word.',
+  styles: {
+    label: 'Styles',
+    one: 'Style',
+    items: PLAYABLE_STYLES.map((st) => ({ id: st.id, name: st.name, group: st.tag })),
+    groups: [],
+    note: 'Real edits in each style. Copy a style’s name and give it to Claude with your video.',
+    more: 'Copy a style’s name and give it to Claude with your video.',
   },
   motion: {
     label: 'Motion templates',
@@ -46,6 +43,8 @@ export function Library({ shelf, onShelf, onStart }: { shelf: Shelf; onShelf: (s
   const [open, setOpen] = useState(false);
   const [dense, setDense] = useState(false);
   const [zoom, setZoom] = useState<Item | null>(null);
+  /** The one style video playing with sound; every other stays muted. */
+  const [sound, setSound] = useState<string | null>(null);
   const { label, one, items, groups, note, more } = SHELVES[shelf];
 
   useEffect(() => {
@@ -58,13 +57,13 @@ export function Library({ shelf, onShelf, onStart }: { shelf: Shelf; onShelf: (s
   const found = items.filter((i) => (group === 'All' || i.group === group) && (!q || `${i.name} ${i.group}`.toLowerCase().includes(q)));
   if (sort === 'A–Z') found.sort((a, b) => a.name.localeCompare(b.name));
   const fold = dense ? 8 : 6;
-  const folded = !open && group === 'All' && !q && found.length > fold;
+  const folded = shelf !== 'styles' && !open && group === 'All' && !q && found.length > fold;
   const shown = folded ? found.slice(0, fold) : found;
 
   return (
     <section id="library" aria-labelledby="library-title" className="mx-auto max-w-[1440px] scroll-mt-16 px-3 pt-8 md:px-6 md:pt-10">
       <h2 id="library-title" className="sr-only">
-        Caption looks and motion templates
+        Styles and motion templates
       </h2>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div role="tablist" aria-label="Library" className="flex items-center gap-5">
@@ -160,11 +159,17 @@ export function Library({ shelf, onShelf, onStart }: { shelf: Shelf; onShelf: (s
         id="library-grid"
         role="tabpanel"
         aria-label={label}
-        className={cx('mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3', dense && 'xl:grid-cols-4', folded && 'fade-out')}
+        className={cx(
+          'mt-4 grid gap-3 md:gap-4',
+          shelf === 'styles' ? cx('grid-cols-2 sm:grid-cols-3 lg:grid-cols-4', dense && 'xl:grid-cols-5') : cx('grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', dense && 'xl:grid-cols-4'),
+          folded && 'fade-out',
+        )}
       >
         {shown.map((item, i) => (
           <motion.li key={`${shelf}-${item.id}`} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: Math.min(i, 8) * 0.035, ease: [0.16, 1, 0.3, 1] }}>
-            <Card item={item} shelf={shelf} kind={one} onZoom={() => setZoom(item)} />
+            {shelf === 'styles'
+              ? <StyleVideo style={PLAYABLE_STYLES.find((st) => st.id === item.id)!} loud={sound === item.id} onSound={(on) => setSound(on ? item.id : null)} />
+              : <Card item={item} shelf={shelf} kind={one} onZoom={() => setZoom(item)} />}
           </motion.li>
         ))}
       </ul>
@@ -206,17 +211,7 @@ function usePreview() {
   };
 }
 
-const CAPTION_BG = 'bg-[radial-gradient(120%_95%_at_50%_0%,#2A3552_0%,#121521_62%,#0B0C12_100%)]';
-
-function Preview({ item, shelf, on }: { item: Item; shelf: Shelf; on: boolean }) {
-  if (shelf === 'captions')
-    return (
-      <span className={cx('grid size-full place-items-center', CAPTION_BG)}>
-        <span className="block w-full">
-          <CaptionSample text={SAMPLES[item.id as CaptionStyle]} style={item.id as CaptionStyle} playing={on} />
-        </span>
-      </span>
-    );
+function Preview({ item, on }: { item: Item; shelf: Shelf; on: boolean }) {
   return (
     <>
       <img src={`/motion/${item.id}.jpg`} alt="" loading="lazy" className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
@@ -252,6 +247,79 @@ function Card({ item, shelf, kind, onZoom }: { item: Item; shelf: Shelf; kind: s
           <span aria-hidden className={cx('size-1.5 rounded-full transition-colors', on ? 'bg-accent' : 'bg-white/15')} />
           {kind}
         </span>
+      </div>
+    </div>
+  );
+}
+
+/** One style's example edit: plays muted while on screen, with its own sound button and its skill name to copy. */
+function StyleVideo({ style, loud, onSound }: { style: StyleCard; loud: boolean; onSound: (on: boolean) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Only the videos on screen play, so the page doesn't decode them all at once.
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const seen = new IntersectionObserver(([e]) => (e.isIntersecting ? void v.play().catch(() => {}) : v.pause()), { threshold: 0.25 });
+    seen.observe(v);
+    return () => seen.disconnect();
+  }, []);
+
+  // Unmuting starts from a user's click, so browsers allow the sound.
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.muted = !loud;
+    if (loud) void v.play().catch(() => {});
+  }, [loud]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(style.skill);
+    } catch {
+      const t = document.createElement('textarea');
+      t.value = style.skill;
+      document.body.append(t);
+      t.select();
+      document.execCommand('copy');
+      t.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
+  return (
+    <div className="group relative rounded-[16px] bg-[#0D0D0D] p-1 shadow-[inset_0_2px_8px_rgba(255,255,255,.1),inset_0_1px_0_rgba(255,255,255,.2)] transition-transform duration-300 ease-out hover:-translate-y-1">
+      <div className="relative aspect-[9/16] overflow-hidden rounded-[12px] bg-black">
+        <video ref={video} src={style.video!} poster={style.poster ?? undefined} muted loop playsInline preload="metadata" className="size-full object-cover" />
+        <button
+          type="button"
+          aria-label={loud ? `Mute ${style.name}` : `Unmute ${style.name}`}
+          aria-pressed={loud}
+          onClick={() => onSound(!loud)}
+          className="absolute bottom-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur-md transition-[background-color,transform] hover:bg-black/65 active:scale-90"
+        >
+          {loud ? <Volume2 size={16} /> : <VolumeX size={16} />}
+        </button>
+      </div>
+      <div className="space-y-2 px-2 pb-2 pt-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-[15px] font-medium tracking-[-0.01em]">{style.name}</span>
+          <span className="truncate text-[11px] text-white/40">{style.tag}</span>
+        </div>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={`Copy the style name ${style.skill}`}
+          className="flex h-8 w-full items-center gap-2 rounded-full bg-white/[.05] pl-3 pr-1.5 text-left shadow-rim transition-colors hover:bg-white/[.09]"
+        >
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/70">{style.skill}</span>
+          <span className={cx('flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium', copied ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/[.1] text-primary')}>
+            {copied ? <Check size={12} /> : <Copy size={12} />}
+            {copied ? 'Copied' : 'Copy'}
+          </span>
+        </button>
       </div>
     </div>
   );
@@ -304,7 +372,7 @@ function Zoom({ item, shelf, kind, onClose, onStart }: { item: Item; shelf: Shel
           <div className="flex items-center gap-2">
             <p className="text-[18px] font-medium tracking-[-0.02em]">{item.name}</p>
             {item.pill && <Pill>{item.pill}</Pill>}
-            <span className="font-mono text-[11.5px] text-white/40">{shelf === 'captions' ? item.group : kind}</span>
+            <span className="font-mono text-[11.5px] text-white/40">{kind}</span>
           </div>
           <div className="flex gap-2">
             <button ref={close} type="button" onClick={onClose} className="btn-glass h-9 px-4 !text-[13.5px]">
