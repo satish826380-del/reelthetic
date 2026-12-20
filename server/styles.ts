@@ -26,7 +26,7 @@ export function parseSfxRef(text: string) {
 }
 
 /**
- * Replaces every sound file name in a preset (`sfx.events[].file`) with sfx ids. The original text is kept as
+ * Replaces every sound file name in a preset (`sfx.events[].file`, or `sfx.files.<role>`) with sfx ids. The original text is kept as
  * `file_original`; combined sounds ("A + B") become arrays, and "(first N s)" becomes `trim_s`.
  * Returns the names nothing matched.
  */
@@ -45,6 +45,16 @@ export async function linkPresetSfx(preset: Record<string, unknown>) {
     delete ev.file;
     ev.sfx_id = ids.length === 1 ? ids[0] : ids;
     if (parts.some((p) => p.trim_s !== null)) ev.trim_s = parts.length === 1 ? parts[0].trim_s : parts.map((p) => p.trim_s);
+  }
+  // Presets that name their sounds once, as a set (`sfx.files.<role>.file_original`), with recipes using the
+  // roles: each gets its sfx id next to the name.
+  const files = (preset.sfx as { files?: Record<string, Record<string, unknown>> } | undefined)?.files ?? {};
+  for (const f of Object.values(files)) {
+    const name = typeof f?.file_original === 'string' ? f.file_original : typeof f?.file === 'string' ? f.file : null;
+    if (!name) continue;
+    const row = await sfxByName(parseSfxRef(name)[0].name);
+    if (!row) unmatched.add(name);
+    f.sfx_id = row?.id ?? null;
   }
   return [...unmatched];
 }
