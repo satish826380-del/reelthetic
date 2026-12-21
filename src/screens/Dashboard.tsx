@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Check, Copy, Lock, LogOut, Sparkles, Unlock } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Wordmark } from '../components/Wordmark';
+import { STYLE_CARDS } from '../data/styles';
 import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
 import { useSession } from '../store/session';
@@ -184,7 +185,7 @@ function Styles({ styles }: { styles: Style[] | null }) {
     <section aria-labelledby="styles-h">
       <div className="flex items-end justify-between gap-3">
         <h2 id="styles-h" className="text-[20px] font-semibold">Styles</h2>
-        <p className="text-[13px] text-muted">Basic styles are for everyone. Premium styles unlock once, forever.</p>
+        <p className="text-[13px] text-muted">Copy a style’s name and give it to Claude with your video. Premium styles unlock once, forever.</p>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {(styles ?? Array.from({ length: 4 }, () => null)).map((s, i) =>
@@ -195,15 +196,40 @@ function Styles({ styles }: { styles: Style[] | null }) {
   );
 }
 
+/** The site's own card for a style (short name, who it suits, example video), when there is one. */
+const CARD = new Map(STYLE_CARDS.map((c) => [c.id, c]));
+
 function StyleCard({ s }: { s: Style }) {
   const b = s.access ? BADGE[s.access] : null;
+  const card = CARD.get(s.style_id);
+  // The example edit in public/styles wins; the database's preview is the fallback.
+  const video = card?.video ?? s.preview_video_url;
+  const poster = card?.poster ?? s.preview_image_url;
+  const [copied, setCopied] = useState(false);
+
+  // Copies the style's id, the name Claude knows it by, to paste into a chat with the video.
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(s.style_id);
+    } catch {
+      const t = document.createElement('textarea');
+      t.value = s.style_id;
+      document.body.append(t);
+      t.select();
+      document.execCommand('copy');
+      t.remove();
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1600);
+  };
+
   return (
     <li className="card-frame flex flex-col">
       <div className="relative aspect-[9/16] overflow-hidden rounded-[14px] bg-well">
-        {s.preview_video_url ? (
-          <video src={s.preview_video_url} poster={s.preview_image_url ?? undefined} muted loop playsInline autoPlay preload="metadata" className="size-full object-cover" aria-label={`${s.name} preview`} />
-        ) : s.preview_image_url ? (
-          <img src={s.preview_image_url} alt={`${s.name} preview`} loading="lazy" className="size-full object-cover" />
+        {video ? (
+          <video src={video} poster={poster ?? undefined} muted loop playsInline autoPlay preload="metadata" className="size-full object-cover" aria-label={`${s.name} preview`} />
+        ) : poster ? (
+          <img src={poster} alt={`${s.name} preview`} loading="lazy" className="size-full object-cover" />
         ) : (
           <div className="grid size-full place-items-center text-[13px] text-muted">No preview yet</div>
         )}
@@ -213,14 +239,26 @@ function StyleCard({ s }: { s: Style }) {
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col p-2.5">
-        <p className="text-[14.5px] font-medium">{s.name}</p>
-        <p className="mt-1 line-clamp-3 text-[12.5px] leading-snug text-secondary">{s.description}</p>
-        <p className="mt-2 text-[12px] text-muted">
-          Ask Claude for <code className="text-secondary">{s.style_id}</code>
-        </p>
+      <div className="flex flex-1 flex-col gap-2 p-2.5">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="truncate text-[14.5px] font-medium">{card?.name ?? s.name}</p>
+          {card && <span className="truncate text-[11px] text-muted">{card.tag}</span>}
+        </div>
+        <p className="line-clamp-3 text-[12.5px] leading-snug text-secondary">{card?.blurb ?? s.description}</p>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={`Copy the style name ${s.style_id}`}
+          className="mt-auto flex h-8 w-full items-center gap-2 rounded-full bg-white/[.05] pl-3 pr-1.5 text-left shadow-rim transition-colors hover:bg-white/[.09]"
+        >
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/70">{s.style_id}</span>
+          <span className={cx('flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium', copied ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/[.1] text-primary')}>
+            {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+            {copied ? 'Copied' : 'Copy'}
+          </span>
+        </button>
         {s.access === 'premium' && (
-          <Link href="/pricing" className="btn-outline mt-2 h-8 self-start px-3 !text-[12.5px]">Unlock</Link>
+          <Link href="/pricing" className="btn-outline h-8 self-start px-3 !text-[12.5px]">Unlock</Link>
         )}
       </div>
     </li>
