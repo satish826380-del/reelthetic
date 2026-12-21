@@ -285,10 +285,12 @@ export function buildServer(ctx: McpContext) {
 
   server.registerTool('list_sfx', {
     title: 'List sound effects',
-    description: 'The sound library: id, original file name, tags, duration_s, peak_s (time to the loudest point; use offset_ms = -peak_s*1000 so the peak lands on the cue time) and loudness_db.',
+    description: 'The sound library: id, original file name, tags, duration_s, peak_s (time to the loudest point; use offset_ms = -peak_s*1000 so the peak lands on the cue time), loudness_db and file_url. When you edit a video in your own sandbox, download each sound you use from its file_url (curl -L) and mix it in.',
     inputSchema: { tags: z.array(z.string()).optional().describe('Only sounds carrying all of these tags') },
     annotations: ro,
-  }, guard('list_sfx', async ({ tags }: { tags?: string[] }) => text({ sfx: (await listSfx(tags ?? [])).map(({ file_url: _u, ...s }) => s) })));
+  }, guard('list_sfx', async ({ tags }: { tags?: string[] }) =>
+    // Full links (the sounds are public files in public/sfx), so Claude's sandbox can download the ones it uses.
+    text({ sfx: await listSfx(tags ?? [], origin) })));
 
   server.registerTool('list_assets', {
     title: 'List assets',
@@ -421,7 +423,7 @@ const RULES = `Rules:
 const INSTRUCTIONS = `Reelthetic edits the user's raw talking-head videos into reels. You never get the raw video: work from get_project (transcript with word timestamps, pauses, face summary, thumbnails).
 Workflow: get_project → get_credits, tell the user the cost (1 credit per started 30 s, at most 180 s) and balance, and wait for a yes → start_edit (returns the preset) → list_sfx → build the timeline → validate_timeline → save_timeline → render (preview) → get_render_status until done → fix every CHECK → save again → tell the user to open the project in Reelthetic.
 If a project has no media or no transcript, the user must import the video in the Reelthetic editor (signed in) and press Text → Generate captions; then call get_project again.
-When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_credits, tell the user the cost and balance and wait for a yes → start_edit (returns the preset; one per new video) and list_sfx → edit the video in your sandbox following the preset, with captions from the transcript words, and give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
+When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_credits, tell the user the cost and balance and wait for a yes → start_edit (returns the preset; one per new video) and list_sfx → download the sounds you use from their file_url → edit the video in your sandbox following the preset, with captions from the transcript words, and give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
 - Changes to the same video within 48 hours are free: reuse the edit_id (get_style_preset(edit_id) re-reads the preset). A new video is a new start_edit.
 ${RULES}`;
 
@@ -462,7 +464,7 @@ Projects on the Reelthetic website (list_projects, get_project, timelines, rende
 const INSTRUCTIONS_FREE = `Reelthetic edits the user's raw talking-head videos into reels. You never get the raw video: work from get_project (transcript with word timestamps, pauses, face summary, thumbnails).
 Workflow: get_project → get_style_preset → list_sfx → build the timeline → validate_timeline → save_timeline → render (preview) → get_render_status until done → fix every CHECK → save again → tell the user to open the project in Reelthetic.
 If a project has no media or no transcript, the user must import the video in the Reelthetic editor (signed in) and press Text → Generate captions; then call get_project again.
-When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_style_preset (and list_sfx) → edit the video in your sandbox following the preset, with captions from the transcript words, and give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
+When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_style_preset (and list_sfx) → download the sounds you use from their file_url → edit the video in your sandbox following the preset, with captions from the transcript words, and give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
 ${RULES}`;
 
 export function editPrompt(project: string, style?: string, credits = false) {
