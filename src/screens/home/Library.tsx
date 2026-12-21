@@ -292,7 +292,7 @@ function StyleVideo({ style, loud, onSound }: { style: StyleCard; loud: boolean;
   return (
     <div className="group relative rounded-[16px] bg-[#0D0D0D] p-1 shadow-[inset_0_2px_8px_rgba(255,255,255,.1),inset_0_1px_0_rgba(255,255,255,.2)] transition-transform duration-300 ease-out hover:-translate-y-1">
       <div className="relative aspect-[9/16] overflow-hidden rounded-[12px] bg-black">
-        <video ref={video} src={style.video!} poster={style.poster ?? undefined} muted loop playsInline preload="metadata" className="size-full object-cover" />
+        <video ref={video} src={style.video!} poster={style.poster ?? undefined} muted loop playsInline preload="none" className="size-full object-cover" />
         <button
           type="button"
           aria-label={loud ? `Mute ${style.name}` : `Unmute ${style.name}`}

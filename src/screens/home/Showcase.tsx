@@ -30,7 +30,7 @@ function Clip({ src, poster, className }: { src: string; poster?: string | null;
     io.observe(v);
     return () => io.disconnect();
   }, [still, src]);
-  return <video ref={ref} key={src} src={src} poster={poster ?? undefined} muted playsInline loop preload="metadata" className={cx('size-full object-cover', className)} />;
+  return <video ref={ref} key={src} src={src} poster={poster ?? undefined} muted playsInline loop preload="none" className={cx('size-full object-cover', className)} />;
 }
 
 /** A phone-shaped frame around a clip. */

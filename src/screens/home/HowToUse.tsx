@@ -26,7 +26,7 @@ function Up({ delay = 0, className, children }: { delay?: number; className?: st
 }
 
 export function HowToUse({ onStart }: { onStart: () => void }) {
-  const [styleId, setStyleId] = useState(PLAYABLE_STYLES[PLAYABLE_STYLES.length - 1].id);
+  const [styleId, setStyleId] = useState((PLAYABLE_STYLES.find((s) => s.id === 'r7-poster-behind-head') ?? PLAYABLE_STYLES[0]).id);
   const [copied, setCopied] = useState(false);
   const style = PLAYABLE_STYLES.find((s) => s.id === styleId) ?? PLAYABLE_STYLES[0];
   const prompt = `Edit my latest Reelthetic project in ${style.skill}`;

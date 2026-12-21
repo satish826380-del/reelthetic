@@ -7,7 +7,7 @@
  */
 import Link from 'next/link';
 import { Check, Copy, Lock, LogOut, Sparkles, Unlock } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Wordmark } from '../components/Wordmark';
 import { STYLE_CARDS } from '../data/styles';
 import { go, href } from '../lib/router';
@@ -58,7 +58,7 @@ export default function Dashboard() {
   useEffect(() => {
     const get = (url: string) => fetch(url, { credentials: 'include' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? 'Sign in again.' : 'Could not load your account.'))));
     get('/api/account').then(setAccount).catch((e: Error) => setError(e.message));
-    get('/api/styles').then((j: { styles: Style[] }) => setStyles(j.styles)).catch((e: Error) => setError(e.message));
+    get('/api/styles').then((j: { styles: Style[] }) => setStyles(inSiteOrder(j.styles))).catch((e: Error) => setError(e.message));
   }, []);
 
   const signOut = () => {
@@ -196,6 +196,31 @@ function Styles({ styles }: { styles: Style[] | null }) {
   );
 }
 
+/** Styles in the home page's order (newest first); any style the site has no card for goes last. */
+function inSiteOrder(styles: Style[]) {
+  const rank = (id: string) => {
+    const i = STYLE_CARDS.findIndex((c) => c.id === id);
+    return i < 0 ? STYLE_CARDS.length : i;
+  };
+  return [...styles].sort((a, b) => rank(a.style_id) - rank(b.style_id));
+}
+
+/**
+ * A muted example clip. It shows its still image straight away and only downloads and plays while it is on
+ * screen, so a phone doesn't fetch every video at once.
+ */
+function Preview({ src, poster, label }: { src: string; poster: string | null; label: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? void v.play().catch(() => {}) : v.pause()), { threshold: 0.25 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [src]);
+  return <video ref={ref} src={src} poster={poster ?? undefined} muted loop playsInline preload="none" className="size-full object-cover" aria-label={label} />;
+}
+
 /** The site's own card for a style (short name, who it suits, example video), when there is one. */
 const CARD = new Map(STYLE_CARDS.map((c) => [c.id, c]));
 
@@ -227,7 +252,7 @@ function StyleCard({ s }: { s: Style }) {
     <li className="card-frame flex flex-col">
       <div className="relative aspect-[9/16] overflow-hidden rounded-[14px] bg-well">
         {video ? (
-          <video src={video} poster={poster ?? undefined} muted loop playsInline autoPlay preload="metadata" className="size-full object-cover" aria-label={`${s.name} preview`} />
+          <Preview src={video} poster={poster} label={`${s.name} preview`} />
         ) : poster ? (
           <img src={poster} alt={`${s.name} preview`} loading="lazy" className="size-full object-cover" />
         ) : (

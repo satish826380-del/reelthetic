@@ -136,7 +136,7 @@ function StyleTile({ id, name }: { id: string; name: string }) {
   }, [still]);
   return (
     <div className="pointer-events-auto relative block size-full overflow-hidden rounded-[24%] bg-black shadow-[0_30px_50px_-18px_rgba(0,0,0,.85)] ring-1 ring-white/10 transition-transform duration-500 ease-out hover:-translate-y-3 hover:scale-[1.04]">
-      <video ref={ref} muted playsInline loop preload="metadata" poster={`/styles/${id}.jpg`} src={`/styles/${id}.mp4`} className="size-full object-cover" />
+      <video ref={ref} muted playsInline loop preload="none" poster={`/styles/${id}.jpg`} src={`/styles/${id}.mp4`} className="size-full object-cover" />
       <span className="absolute bottom-[6%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-sm">{name}</span>
     </div>
   );

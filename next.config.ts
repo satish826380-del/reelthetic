@@ -15,7 +15,12 @@ const config: NextConfig = {
   serverExternalPackages: ['playwright-core'],
   // Not on sign-in or the OAuth pages: Claude opens them in a pop-up and waits for it to report back,
   // and a same-origin opener policy cuts the pop-up off from Claude's window.
-  headers: async () => [{ source: '/((?!signin|oauth/).*)', headers: isolated }],
+  headers: async () => [
+    { source: '/((?!signin|oauth/).*)', headers: isolated },
+    // The style example videos and their still images: phones keep them for a day (and may use a saved copy
+    // for a week while fetching a new one), so returning visitors don't download them again.
+    { source: '/styles/:file*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }] },
+  ],
 };
 
 export default config;

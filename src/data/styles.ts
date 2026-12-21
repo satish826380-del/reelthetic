@@ -20,14 +20,15 @@ const card = (id: string, name: string, tag: string, blurb: string, hasVideo = t
   poster: hasVideo ? `/styles/${id}.jpg` : null,
 });
 
+// The newest styles (r6, r7) come first: this order is the order on the home page and the dashboard.
 export const STYLE_CARDS: StyleCard[] = [
+  card('r6-chest-neon-cards', 'Neon cards', 'Finance · tips', 'Wide uppercase chest headlines in red or cyan glow, purple number cards, neon icons and a red background pulse.'),
+  card('r7-poster-behind-head', 'Poster words', 'Products · reviews', 'Giant white poster words behind your head, word-drop captions, orbiting icons, glowing cards and a dark moody grade.'),
   card('r1-blue-depth-word', 'Blue depth', 'Property tours · advice', 'A big lowercase blue keyword behind your head, frosted cards with a check pill and a cool teal grade.'),
   card('r2-agency-raw-vs-final', 'Agency cut', 'Offers · explainers', 'Fast cuts, two-line uppercase captions with a gradient payoff word, dark UI cards and one phone mockup.'),
   card('r3-dark-chrome-headline', 'Chrome', 'Podcasts · vlogs', 'A dark cinematic grade, a giant chrome headline behind you, sans + italic serif captions and glass chips.'),
   card('r4-purple-glass-serif', 'Purple glass', 'Study · lifestyle', 'A violet grade with a light leak, glowing ribbons behind you, pill and italic-serif captions, lavender glass.'),
   card('r5-neon-agency', 'Neon', 'Motivation · offers', 'Agency captions plus giant neon words behind your head, lime arcs, halftone and glitch cuts.', false),
-  card('r6-chest-neon-cards', 'Neon cards', 'Finance · tips', 'Wide uppercase chest headlines in red or cyan glow, purple number cards, neon icons and a red background pulse.'),
-  card('r7-poster-behind-head', 'Poster words', 'Products · reviews', 'Giant white poster words behind your head, word-drop captions, orbiting icons, glowing cards and a dark moody grade.'),
 ];
 
 /** Only the styles with an example edit to play. */
