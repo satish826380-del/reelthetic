@@ -1,0 +1,23 @@
+# reelthetic-render-models: the model files reelthetic-render needs, as a pip package, because Claude's sandbox
+# can reach PyPI but not GitHub, Hugging Face or our website. Fill `src/reelthetic_render_models/files/` with
+# fetch_models.py before building (see ../render-py/PUBLISHING.md). Every file here is Apache-2.0 or MIT.
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reelthetic-render-models"
+version = "0.1.0"
+description = "Model files for reelthetic-render: MODNet (Apache-2.0), YuNet (MIT), Depth Anything V2 Small (Apache-2.0)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0 AND MIT (see LICENSES.md)" }
+authors = [{ name = "Reelthetic" }]
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+reelthetic_render_models = ["files/*.onnx", "LICENSES.md"]

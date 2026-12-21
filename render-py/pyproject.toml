@@ -1,0 +1,37 @@
+# reelthetic-render: the renderer Claude installs with pip inside its own sandbox to edit a user's video.
+# It holds code, free fonts and nothing private: style presets are passed in at run time (from the connector's
+# start_edit), never shipped. Models come from the companion package reelthetic-render-models (also on PyPI),
+# so `pip install reelthetic-render` is all it takes; nothing is downloaded from anywhere else.
+
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reelthetic-render"
+version = "0.1.0"
+description = "Renders Reelthetic reel edits (style r7 first) from a raw video, a style preset and an edit.json."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary. See LICENSE." }
+authors = [{ name = "Reelthetic" }]
+dependencies = [
+  "numpy>=1.24",                       # BSD-3-Clause
+  "scipy>=1.10",                       # BSD-3-Clause
+  "opencv-python-headless>=4.8",       # Apache-2.0 (needs 4.8+ for the YuNet face detector)
+  "pillow>=10.0",                      # MIT-CMU (HPND)
+  "cairocffi>=1.6",                    # BSD-3-Clause; uses the system libcairo (present in Claude's sandbox)
+  "onnxruntime>=1.17",                 # MIT
+  "reelthetic-render-models==0.1.*",   # our model files (MODNet, YuNet, Depth Anything V2 Small)
+  "faster-whisper>=1.1",               # MIT; brings ctranslate2 (MIT), tokenizers (Apache-2.0), av (BSD-3), Silero VAD (MIT)
+  "reelthetic-render-whisper==0.1.*",  # the Whisper model (MIT), so nothing is downloaded at run time
+]
+
+[project.scripts]
+reelthetic-render = "reelthetic_render.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+reelthetic_render = ["fonts/*.ttf", "fonts/*.txt"]

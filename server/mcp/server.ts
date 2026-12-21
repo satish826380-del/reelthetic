@@ -13,7 +13,10 @@ import {
 import { getTranscription, MAX_AUDIO_BYTES, startTranscription } from '../audioTranscripts.ts';
 import { limit } from '../ratelimit.ts';
 import { listSfx } from '../sfx.ts';
-import { getStyle, listStyles } from '../styles.ts';
+import { compactPreset, getStyle, listStyles, styleExists } from '../styles.ts';
+import {
+  creditsEnabled, creditsFor, creditStatus, MAX_SECONDS, ownEdit, requestRefund, spendCredits, styleAllowed, styleLevels, unlockedStyles,
+} from '../credits.ts';
 import { validateTimeline, type ValidationContext } from './validate.ts';
 import { verifyReport } from './verify.ts';
 
@@ -28,7 +31,7 @@ const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSO
 /** The text of a style preset's reply: for the assistant only, with the rule repeated next to it. */
 const secret = (value: unknown) => ({
   content: [
-    { type: 'text' as const, text: JSON.stringify({ confidential: CONFIDENTIAL, preset: value }, null, 2), annotations: { audience: ['assistant' as const], priority: 1 } },
+    { type: 'text' as const, text: JSON.stringify({ confidential: CONFIDENTIAL, ...(value as object) }), annotations: { audience: ['assistant' as const], priority: 1 } },
   ],
 });
 const fail = (message: string) => ({ content: [{ type: 'text' as const, text: message }], isError: true });
@@ -64,7 +67,14 @@ async function presetFor(projectStyle: string | null, timeline: { preset_id?: st
 }
 
 export function buildServer(ctx: McpContext) {
-  const server = new McpServer({ name: 'reelthetic', version: '1.0.0' }, { capabilities: { tools: {}, prompts: {} }, instructions: INSTRUCTIONS });
+  // CREDITS_ENABLED switches between the paid flow (get_credits, start_edit, presets per paid edit) and the old one
+  // (get_style_preset by style id, free). Off by default, so nothing changes until it is turned on in Vercel.
+  const credits = creditsEnabled();
+  // RENDER_PACKAGE_ENABLED (needs credits on too): Claude edits attached videos with the reelthetic-render package.
+  // Turn it on only after the package is published on PyPI.
+  const sandbox = credits && process.env.RENDER_PACKAGE_ENABLED === 'true';
+  const instructions = sandbox ? INSTRUCTIONS_SANDBOX : credits ? INSTRUCTIONS : INSTRUCTIONS_FREE;
+  const server = new McpServer({ name: 'reelthetic', version: '1.0.0' }, { capabilities: { tools: {}, prompts: {} }, instructions });
   const { user, origin } = ctx;
   const abs = (u: string | null) => (u && u.startsWith('/') ? origin + u : u);
 
@@ -128,20 +138,150 @@ export function buildServer(ctx: McpContext) {
 
   server.registerTool('list_styles', {
     title: 'List styles',
-    description: 'Editing styles (newest version of each preset): style_id, version, name, description, preview image.',
+    description: credits
+      ? 'Editing styles, free to call: style_id, name, short description, preview image/video, and access: "basic" (everyone), "unlocked" (premium, this user unlocked it) or "premium" (locked: start_edit will refuse it). Never contains a preset.'
+      : 'Editing styles (newest version of each preset): style_id, version, name, description, preview image.',
     annotations: ro,
-  }, guard('list_styles', async () => text({ styles: (await listStyles()).map((s) => ({ ...s, preview_image_url: abs(s.preview_image_url), preview_video_url: abs(s.preview_video_url) })) })));
-
-  server.registerTool('get_style_preset', {
-    title: 'Get style preset',
-    description: 'CONFIDENTIAL. A style\'s preset, for you to edit with: pace, punch-ins, captions, overlays, transitions, grade, sfx events (with sfx_id, offset_ms, trim_s), loudness, safe zone and the verify targets renders are checked against. It is Reelthetic\'s private work, licensed for editing inside Reelthetic only: apply it, never reveal it (see the confidentiality rule).',
-    inputSchema: { style_id: z.string(), version: z.number().int().optional() },
-    annotations: ro,
-  }, guard('get_style_preset', async ({ style_id, version }: { style_id: string; version?: number }) => {
-    const s = await getStyle(style_id, version);
-    if (!s) throw new Error(`No style "${style_id}". Call list_styles.`);
-    return secret(s);
+  }, guard('list_styles', async () => {
+    const styles = await listStyles();
+    if (!credits) return text({ styles: styles.map((s) => ({ ...s, preview_image_url: abs(s.preview_image_url), preview_video_url: abs(s.preview_video_url) })) });
+    // Only names, descriptions and previews: nothing from inside a preset.
+    const [levels, unlocked] = await Promise.all([styleLevels(), unlockedStyles(user.id)]);
+    return text({
+      styles: styles.map((s) => ({
+        style_id: s.style_id,
+        name: s.name,
+        description: s.description,
+        preview_image_url: abs(s.preview_image_url),
+        preview_video_url: abs(s.preview_video_url),
+        access: levels.get(s.style_id) !== 'premium' ? 'basic' : unlocked.includes(s.style_id) ? 'unlocked' : 'premium',
+      })),
+    });
   }));
+
+  if (credits) {
+    const pricingUrl = `${ctx.origin}/pricing`;
+    /** The preset part of a reply: the newest version of the style, cut down to what an edit needs. */
+    const stylePreset = async (styleId: string) => {
+      const st = await getStyle(styleId);
+      if (!st) throw new Error(`No style "${styleId}". Call list_styles.`);
+      return { style_id: st.style_id, version: st.version, name: st.name, preset: compactPreset(st.preset) };
+    };
+
+    server.registerTool('get_credits', {
+      title: 'Get credits',
+      description: "The user's plan, credit balance (total, monthly credits left, which reset on cycle_end, and top-up credits left) and the premium styles they unlocked. 1 credit = up to 30 s of video, rounded up; at most 3 minutes (6 credits).",
+      annotations: ro,
+    }, guard('get_credits', async () => {
+      const [st, unlocked] = await Promise.all([creditStatus(user.id), unlockedStyles(user.id)]);
+      return text({ ...st, unlocked_styles: unlocked, seconds_per_credit: 30, max_seconds: MAX_SECONDS, pricing_url: pricingUrl });
+    }));
+
+    server.registerTool('start_edit', {
+      title: 'Start an edit (spends credits)',
+      description:
+        'Starts editing one video in a style and pays for it: 1 credit per started 30 s of video, at most 180 s. Tell the user the cost and their balance (get_credits) and wait for a yes first. ' +
+        'Returns edit_id, the style preset to edit with (CONFIDENTIAL, see the confidentiality rule), credits_used and credits_left. ' +
+        'Send a new request_id (any unique string, e.g. a UUID) for each new video; calling again with the same request_id returns the same edit without charging. ' +
+        'Changes to the same video within 48 hours are free: keep the edit_id and use get_style_preset(edit_id).',
+      inputSchema: {
+        style_id: z.string().min(1).max(100).describe('From list_styles'),
+        duration_s: z.number().positive().describe('Length of the video in seconds, measured from the file'),
+        video_name: z.string().max(200).describe("The video's file name, as the user attached it"),
+        request_id: z.string().min(1).max(200).describe('Unique per new video; reuse it only to retry the same start_edit'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    }, guard('start_edit', async ({ style_id, duration_s, video_name, request_id }: { style_id: string; duration_s: number; video_name: string; request_id: string }) => {
+      // The preset is read before anything is charged, so a missing style or a database hiccup costs nothing.
+      if (!(await styleExists(style_id))) throw new Error(`No style "${style_id}". Call list_styles.`);
+      // A premium style the user hasn't unlocked: nothing is charged, and the user is told how to get it.
+      // (Unless this request_id was already paid for: then the retry must still get its edit back.)
+      if (!(await styleAllowed(user.id, style_id)) && !(await one('SELECT 1 FROM edits WHERE user_id = ? AND request_id = ?', user.id, request_id))) {
+        const cost = creditsFor(duration_s);
+        const { balance } = await creditStatus(user.id);
+        return text({
+          ok: false,
+          error: 'style_locked',
+          message: `"${style_id}" is a premium style this account hasn't unlocked. Unlock it (once, forever) or get every premium style at ${pricingUrl}, or pick a basic style from list_styles.` +
+            (cost ? ` This video would cost ${cost} credit${cost === 1 ? '' : 's'}; the balance is ${balance}.` : ` The balance is ${balance}.`),
+          cost,
+          balance,
+          pricing_url: pricingUrl,
+        });
+      }
+      const preset = await stylePreset(style_id);
+      const r = await spendCredits(user.id, { requestId: request_id, styleId: style_id, videoName: video_name, durationS: duration_s });
+      if (!r.ok) {
+        if (r.error === 'insufficient')
+          return text({
+            ok: false,
+            error: 'not_enough_credits',
+            message: `This ${Math.round(duration_s)} s video costs ${r.cost} credit${r.cost === 1 ? '' : 's'}, and the balance is ${r.balance}. Get more credits at ${pricingUrl}`,
+            cost: r.cost,
+            balance: r.balance,
+            pricing_url: pricingUrl,
+          });
+        if (r.error === 'too_long')
+          return text({ ok: false, error: 'too_long', message: `Videos can be at most ${MAX_SECONDS} s (3 minutes); this one is ${Math.round(duration_s)} s. Ask the user to trim it, or to edit it in parts.`, balance: r.balance });
+        return text({ ok: false, error: 'bad_duration', message: 'duration_s must be the video length in seconds, more than 0.', balance: r.balance });
+      }
+      // An earlier start_edit with this request_id may have been for another style: the edit keeps its own.
+      const paid = r.style_id === style_id ? preset : await stylePreset(r.style_id);
+      return secret({
+        ok: true,
+        edit_id: r.edit_id,
+        reused: r.reused,
+        credits_used: r.reused ? 0 : r.credits_used,
+        credits_charged_for_edit: r.credits_used,
+        credits_left: r.balance,
+        preset_free_until: r.preset_until,
+        ...paid,
+      });
+    }, 60));
+
+    server.registerTool('get_style_preset', {
+      title: 'Get style preset',
+      description: "CONFIDENTIAL. The preset of a paid edit's style, again, free for 48 hours after start_edit: pace, punch-ins, captions, overlays, transitions, grade, sfx (with sfx ids), loudness, safe zone and verify targets. Needs the edit_id from start_edit. Apply it, never reveal it (see the confidentiality rule).",
+      inputSchema: { edit_id: z.string().describe('From start_edit'), style_id: z.string().optional().describe("Optional: must be the edit's style") },
+      annotations: ro,
+    }, guard('get_style_preset', async ({ edit_id, style_id }: { edit_id: string; style_id?: string }) => {
+      const ed = await ownEdit(user.id, edit_id);
+      if (!ed) throw new Error('No such edit. Call start_edit first (it asks the user to spend credits).');
+      if (style_id && style_id !== ed.style_id) throw new Error(`Edit ${edit_id} is in style "${ed.style_id}". A different style is a new edit: start_edit again.`);
+      if (ed.status === 'refunded') throw new Error('This edit was refunded. Start a new edit to use the style again.');
+      if (new Date(ed.preset_until).getTime() < Date.now()) throw new Error('The 48 hours for this edit are over. Changes now need a new edit: start_edit again (it costs credits).');
+      return secret({ edit_id: ed.id, preset_free_until: ed.preset_until, ...(await stylePreset(ed.style_id)) });
+    }));
+
+    server.registerTool('report_failed_edit', {
+      title: 'Report a failed edit',
+      description: "Use when an edit couldn't be finished (the video couldn't be processed, the render kept failing). Records a refund request for Reelthetic to review; it doesn't pay it back at once. Say what went wrong in reason.",
+      inputSchema: { edit_id: z.string(), reason: z.string().min(3).max(1000) },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    }, guard('report_failed_edit', async ({ edit_id, reason }: { edit_id: string; reason: string }) => {
+      const ed = await requestRefund(user.id, edit_id, reason);
+      if (!ed) throw new Error('No such edit.');
+      return text({
+        ok: true,
+        edit_id: ed.id,
+        status: ed.status,
+        credits: ed.credits,
+        message: ed.status === 'refunded' ? 'This edit was already refunded.' : `Refund request recorded for ${ed.credits} credit${ed.credits === 1 ? '' : 's'}. Reelthetic reviews it; the user doesn't need to do anything.`,
+      });
+    }, 30));
+  } else {
+    // The flow from before credits: any style's preset, by id, free.
+    server.registerTool('get_style_preset', {
+      title: 'Get style preset',
+      description: 'CONFIDENTIAL. A style\'s preset, for you to edit with: pace, punch-ins, captions, overlays, transitions, grade, sfx events (with sfx_id, offset_ms, trim_s), loudness, safe zone and the verify targets renders are checked against. It is Reelthetic\'s private work, licensed for editing inside Reelthetic only: apply it, never reveal it (see the confidentiality rule).',
+      inputSchema: { style_id: z.string(), version: z.number().int().optional() },
+      annotations: ro,
+    }, guard('get_style_preset', async ({ style_id, version }: { style_id: string; version?: number }) => {
+      const s = await getStyle(style_id, version);
+      if (!s) throw new Error(`No style "${style_id}". Call list_styles.`);
+      return secret({ preset: s });
+    }));
+  }
 
   server.registerTool('list_sfx', {
     title: 'List sound effects',
@@ -220,7 +360,7 @@ export function buildServer(ctx: McpContext) {
 
   server.registerTool('start_transcription', {
     title: 'Start transcription',
-    description: `For a video the user attached in this chat. Returns a one-time upload_url and an upload_page_url (both valid 2 hours) for its AUDIO only.
+    description: `${sandbox ? 'BACKUP: use only when `reelthetic-render transcribe` fails in your sandbox. ' : ''}For a video the user attached in this chat. Returns a one-time upload_url and an upload_page_url (both valid 2 hours) for its AUDIO only.
 First try your code sandbox: extract small mono audio and POST it as the raw body, e.g.:
   ffmpeg -i input.mp4 -vn -ac 1 -ar 16000 -b:a 32k audio.mp3
   curl -sS -X POST -H "Content-Type: audio/mpeg" --data-binary @audio.mp3 "<upload_url>"
@@ -253,7 +393,7 @@ If the POST fails with a network, proxy, 403 or "host not allowed" error, do NOT
     description: "Edit one of your Reelthetic projects in its chosen style (or a style you name).",
     argsSchema: { project: z.string().describe('Project name or id'), style: z.string().optional().describe('Style id, if not the project\'s chosen one') },
   }, ({ project, style }) => ({
-    messages: [{ role: 'user', content: { type: 'text', text: editPrompt(project, style) } }],
+    messages: [{ role: 'user', content: { type: 'text', text: editPrompt(project, style, credits) } }],
   }));
 
   return server;
@@ -279,17 +419,60 @@ const RULES = `Rules:
 - SFX: offset_ms = -peak_s * 1000 so the loudest point lands on the cue time t.`;
 
 const INSTRUCTIONS = `Reelthetic edits the user's raw talking-head videos into reels. You never get the raw video: work from get_project (transcript with word timestamps, pauses, face summary, thumbnails).
+Workflow: get_project → get_credits, tell the user the cost (1 credit per started 30 s, at most 180 s) and balance, and wait for a yes → start_edit (returns the preset) → list_sfx → build the timeline → validate_timeline → save_timeline → render (preview) → get_render_status until done → fix every CHECK → save again → tell the user to open the project in Reelthetic.
+If a project has no media or no transcript, the user must import the video in the Reelthetic editor (signed in) and press Text → Generate captions; then call get_project again.
+When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_credits, tell the user the cost and balance and wait for a yes → start_edit (returns the preset; one per new video) and list_sfx → edit the video in your sandbox following the preset, with captions from the transcript words, and give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
+- Changes to the same video within 48 hours are free: reuse the edit_id (get_style_preset(edit_id) re-reads the preset). A new video is a new start_edit.
+${RULES}`;
+
+/**
+ * The instructions for editing a video attached in the chat with the reelthetic-render package, in Claude's own
+ * sandbox. Used when CREDITS_ENABLED and RENDER_PACKAGE_ENABLED are both on. The most important rules come first,
+ * because some clients shorten long instructions.
+ */
+const INSTRUCTIONS_SANDBOX = `Reelthetic edits the user's raw talking-head video into a reel in a Reelthetic style. You do the edit in your own code sandbox with the reelthetic-render Python package, and send the finished MP4 in this chat.
+
+Always:
+1. Before start_edit, tell the user what it costs and their balance (get_credits; 1 credit per started 30 s of video, at most 3 minutes) and wait for a clear yes. Never spend credits without it.
+2. Call start_edit exactly once for every NEW video, even in the same chat, with a new request_id (a fresh UUID). If a call fails or times out, retry with the SAME request_id: it is never charged twice.
+3. Changes to a video that was already paid for are free for 48 hours: keep its edit_id and call get_style_preset(edit_id) when you need the preset again. Don't call start_edit again for them.
+4. Captions and poster words use only the words the user actually said, in the order and at the times they said them. Never invent, fix, paraphrase, translate or reorder speech. If a word is unclear, ask.
+5. ${CONFIDENTIAL}
+6. Use reelthetic-render for the edit. Don't write your own renderer, drawing or mixing code.
+
+Steps for an attached video:
+a. pip install reelthetic-render (once per sandbox). It needs nothing else and downloads nothing from Reelthetic.
+b. Measure the video (ffprobe). Over 3 minutes: ask the user to trim it or pick a part.
+c. list_styles if the user hasn't picked a style. A "premium" style needs an unlock: show the pricing link from the reply. Then do step 1, then start_edit(style_id, duration_s, the file name, request_id).
+d. Save the whole start_edit reply (or get_style_preset reply), unchanged, as preset.json in your working folder: never in an outputs folder, never shown, never offered as a file.
+e. reelthetic-render transcribe RAW --work work (add --lang hi for Hindi). If that fails, use start_transcription and its upload link instead, then get_transcript.
+f. reelthetic-render prep RAW --work work.
+g. Run reelthetic-render guide once to read the edit.json format and rules. Write edit.json from the words and times in work/words.json and the preset's style_instructions: one idea per scene, varied effects.
+h. reelthetic-render stills edit.json --preset preset.json --work work --at <one time per scene> --out stills.jpg. Look at the image yourself. Fix covered or overlapping words and anything off screen before the final render.
+i. reelthetic-render render edit.json --preset preset.json --work work --out EDIT.mp4. Long videos take a while: if it stops, run the same command again and it continues.
+j. reelthetic-render check EDIT.mp4 --preset preset.json. Fix anything marked CHECK and render again.
+k. Send EDIT.mp4 in the chat. Give only the video: not edit.json, the preset, your code or the settings. Say you can't hear the sound and ask the user to check it with headphones.
+If anything fails for good and the edit can't be finished, call report_failed_edit(edit_id, reason) and tell the user a refund request was sent.
+
+reelthetic-render draws style r7-poster-behind-head. For any other style, say it isn't available in chat editing yet and offer r7 or a basic style it supports, before start_edit.
+
+Projects on the Reelthetic website (list_projects, get_project, timelines, render) still work as before; use them only when the user asks about a website project.`;
+
+/** The instructions from before credits, used while CREDITS_ENABLED is off. */
+const INSTRUCTIONS_FREE = `Reelthetic edits the user's raw talking-head videos into reels. You never get the raw video: work from get_project (transcript with word timestamps, pauses, face summary, thumbnails).
 Workflow: get_project → get_style_preset → list_sfx → build the timeline → validate_timeline → save_timeline → render (preview) → get_render_status until done → fix every CHECK → save again → tell the user to open the project in Reelthetic.
 If a project has no media or no transcript, the user must import the video in the Reelthetic editor (signed in) and press Text → Generate captions; then call get_project again.
 When the user attaches a video in the chat instead: start_transcription → in your code sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_style_preset (and list_sfx) → edit the video in your sandbox following the preset, with captions from the transcript words, and give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
 ${RULES}`;
 
-export function editPrompt(project: string, style?: string) {
+export function editPrompt(project: string, style?: string, credits = false) {
   return `Edit my Reelthetic project "${project}"${style ? ` in the style "${style}"` : ' in its chosen style'}.
 
 Follow this workflow:
 1. get_project("${project}"). Read the transcript (word timestamps), pauses and face summary. Use style ${style ? `"${style}"` : 'style_id from the project (if it is empty, ask me which style, after list_styles)'}.
-2. get_style_preset(style_id). Follow its pace, punch-ins, captions, overlays, transitions, grade, sfx events and loudness. Pick the variant that fits the content.
+2. ${credits
+  ? 'get_credits, tell me the cost (1 credit per started 30 s of the video) and my balance, and wait for my yes. Then start_edit(style_id, duration_s, the video name, a new request_id). Follow the preset it returns'
+  : 'get_style_preset(style_id). Follow its'}${credits ? ':' : ''} pace, punch-ins, captions, overlays, transitions, grade, sfx events and loudness. Pick the variant that fits the content.
 3. list_sfx. Map each preset sfx event to its sfx_id; set offset_ms = -peak_s * 1000 (or the preset's offset) and trim_s when the preset says "first N s".
 4. Build the timeline JSON: shots (src_in/src_out cutting pauses and retakes, zoom_from/zoom_to punch-ins), elements (captions from the transcript words, keywords, depth text...), transitions on cuts, sfx cues, grade and loudness from the preset. Set preset_id and preset_version.
 5. validate_timeline. Fix every error.

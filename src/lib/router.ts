@@ -4,9 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 /** The app's pages, each a Next.js route under src/app. */
-export type Route = 'home' | 'signin' | 'signup' | 'app';
+export type Route = 'home' | 'signin' | 'signup' | 'app' | 'editor';
 
-const ROUTES: Route[] = ['home', 'signin', 'signup', 'app'];
+const ROUTES: Route[] = ['home', 'signin', 'signup', 'app', 'editor'];
 
 export const href = (route: Route) => (route === 'home' ? '/' : `/${route}`);
 

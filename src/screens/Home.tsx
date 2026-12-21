@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Wordmark } from '../components/Wordmark';
 import { CAPTION_PRESETS } from '../lib/captions';
 import { MOTION_STYLES } from '../lib/motionStyles';
+import { features } from '../lib/features';
 import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
 import { useSession } from '../store/session';
@@ -67,7 +68,7 @@ export function Home() {
           </div>
           <div className="flex items-center gap-1.5 justify-self-end">
             {user ? (
-              <Link href={href('app')} className="btn-primary h-9 px-4 !text-[14px]">Open editor</Link>
+              <Link href={href('app')} className="btn-primary h-9 px-4 !text-[14px]">{features.dashboard ? 'Dashboard' : 'Open editor'}</Link>
             ) : (
               <>
                 <Link href={href('signin')} className="btn-ghost h-9 px-3 !text-[14px]">Sign in</Link>
@@ -140,7 +141,7 @@ export function Home() {
               </FooterCol>
               <FooterCol title="Account">
                 {user ? (
-                  <Link href={href('app')} className="text-white/85 hover:text-white">Open editor</Link>
+                  <Link href={href('app')} className="text-white/85 hover:text-white">{features.dashboard ? 'Dashboard' : 'Open editor'}</Link>
                 ) : (
                   <>
                     <Link href={href('signin')} className="text-white/85 hover:text-white">Sign in</Link>

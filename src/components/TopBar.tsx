@@ -3,6 +3,7 @@ import { Download, Redo2, Share, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { cancelExport, startExport } from '../lib/exportVideo';
 import { ServerRender } from './ServerRender';
+import { features } from '../lib/features';
 import { href } from '../lib/router';
 import { useJobs } from '../store/jobs';
 import { useEditor } from '../store/editor';
@@ -42,7 +43,8 @@ export function TopBar({ mobile }: { mobile: boolean }) {
           {!mobile && <IconButton icon={Redo2} label="Redo" shortcut="Ctrl+Shift+Z" disabled={!canRedo} onClick={redo} />}
         </div>
         <Segmented label="Aspect ratio" value={aspect} options={ASPECTS} onChange={(a) => set({ aspect: a })} className="hidden lg:flex" />
-        <ExportButton compact={mobile} />
+        {/* With the new dashboard, videos are rendered by Claude in the chat, so the editor exports nothing. */}
+        {!features.dashboard && <ExportButton compact={mobile} />}
         <AccountMenu />
       </div>
     </header>

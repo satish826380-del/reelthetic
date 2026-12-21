@@ -1,0 +1,5 @@
+# Model files are downloaded by fetch_models.py when publishing; too large for git.
+src/reelthetic_render_models/files/
+build/
+dist/
+*.egg-info/

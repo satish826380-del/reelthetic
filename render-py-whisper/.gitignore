@@ -1,0 +1,5 @@
+# Model files are made by convert.py when publishing; too large for git.
+src/reelthetic_render_whisper/model/
+build/
+dist/
+*.egg-info/

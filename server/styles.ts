@@ -106,3 +106,26 @@ export async function getStyle(id: string, version?: number) {
 }
 
 export const styleExists = async (id: string) => !!await one('SELECT 1 FROM style_presets WHERE preset_id = ?', id);
+
+/**
+ * Parts of a preset left out of what the model is sent, to save tokens:
+ *   - where the style came from (references, notes comparing it to other styles), not how to edit;
+ *   - preset_id, version and style_name, which the reply already carries next to the preset;
+ *   - `requires` (the tools the edit needs), which the connector instructions cover.
+ */
+const NOT_FOR_EDITING = ['preset_id', 'version', 'style_name', 'references_used', 'what_comes_from_where', 'relation_to_r2', 'requires'];
+
+/**
+ * A preset cut down to what building an edit needs, as compact JSON: provenance notes go, and each sound keeps
+ * its sfx id instead of the original file name. About a third smaller than the pretty-printed full preset.
+ */
+export function compactPreset(preset: Record<string, unknown>): Record<string, unknown> {
+  const out = structuredClone(preset);
+  for (const k of NOT_FOR_EDITING) delete out[k];
+  const sfx = out.sfx as { events?: Record<string, unknown>[]; files?: Record<string, Record<string, unknown>>; measured_peak_s?: unknown } | undefined;
+  // Each sound's peak time is in list_sfx (peak_s), so the preset's own copy of those numbers is not needed.
+  if (sfx) delete sfx.measured_peak_s;
+  for (const ev of sfx?.events ?? []) if (ev.sfx_id) delete ev.file_original;
+  for (const f of Object.values(sfx?.files ?? {})) if (f?.sfx_id) delete f.file_original;
+  return out;
+}

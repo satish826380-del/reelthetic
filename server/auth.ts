@@ -7,6 +7,7 @@
  */
 import { timingSafeEqual } from 'node:crypto';
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
+import { creditsEnabled } from './credits.ts';
 import { exec, newId, one } from './db/index.ts';
 
 export interface User {
@@ -44,7 +45,11 @@ export async function currentUser(request: Request): Promise<User | null> {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user?.email) return null;
   const name = String(data.user.user_metadata?.name ?? '').trim();
-  return userByEmail(data.user.email, name);
+  const user = await userByEmail(data.user.email, name);
+  // Row level security on the credit tables matches rows to the Supabase sign-in through this id. Only once
+  // credits are on: before that the users.auth_id column (migration 005) may not exist yet.
+  if (creditsEnabled()) await exec('UPDATE users SET auth_id = ? WHERE id = ? AND auth_id IS NULL', data.user.id, user.id).catch(() => {});
+  return user;
 }
 
 export async function requireUser(request: Request): Promise<User> {

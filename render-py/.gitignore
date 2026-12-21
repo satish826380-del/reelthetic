@@ -1,0 +1,6 @@
+build/
+dist/
+*.egg-info/
+__pycache__/
+# Added when publishing (10 MB); see PUBLISHING.md.
+src/reelthetic_render/fonts/NotoColorEmoji.ttf

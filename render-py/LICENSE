@@ -1,0 +1,8 @@
+Copyright (c) 2026 Reelthetic. All rights reserved.
+
+This package is provided for use with the Reelthetic service. You may install and run it to render videos you
+are editing through Reelthetic. You may not resell or redistribute it on its own.
+
+The fonts in src/reelthetic_render/fonts are not covered by this licence: each is under the SIL Open Font License
+1.1, whose text is next to it. Third-party libraries this package installs keep their own licences
+(see LICENSES.md).

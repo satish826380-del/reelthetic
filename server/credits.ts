@@ -1,0 +1,186 @@
+/**
+ * Credits: thin wrappers around the Postgres functions in migrations/005_credits.sql, which do the work (locking,
+ * monthly resets, expiries, the ledger) in one transaction each. Only the server calls these, always with the
+ * signed-in user's id, never one sent by a client or the model.
+ */
+import { all, one } from './db/index.ts';
+
+/**
+ * Feature flag. Credits, unlocks, the new connector tools and the admin endpoint are on only when the Vercel
+ * environment variable CREDITS_ENABLED is "true". Off (the default), the connector works exactly as before
+ * and nothing here touches the database, so it is safe to deploy before the migrations are applied.
+ */
+export const creditsEnabled = () => process.env.CREDITS_ENABLED === 'true';
+
+/** Prices, in rupees, for the pricing page and messages. Plan credits live in the credit_plans table. */
+export const PRICING = {
+  plans: [
+    { id: 'free', name: 'Free', price_inr: 0, monthly_credits: 3 },
+    { id: 'creator', name: 'Creator', price_inr: 199, monthly_credits: 40 },
+    { id: 'pro', name: 'Pro', price_inr: 499, monthly_credits: 120 },
+  ],
+  topup: { price_inr: 99, credits: 15, valid_months: 12 },
+} as const;
+
+export const MAX_SECONDS = 180;
+export const SECONDS_PER_CREDIT = 30;
+
+/** Credits a video costs: one per started 30 s. Null when it is empty or longer than 3 minutes. */
+export function creditsFor(seconds: number): number | null {
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > MAX_SECONDS) return null;
+  return Math.ceil(seconds / SECONDS_PER_CREDIT);
+}
+
+export interface CreditStatus {
+  plan: string;
+  monthly_credits: number;
+  balance: number;
+  monthly_left: number;
+  topup_left: number;
+  cycle_end: string;
+  next_topup_expiry: string | null;
+}
+
+export type SpendResult =
+  | { ok: true; reused: boolean; edit_id: string; style_id: string; credits_used: number; balance: number; preset_until: string }
+  | { ok: false; error: 'insufficient'; balance: number; cost: number }
+  | { ok: false; error: 'too_long'; balance: number; max_seconds: number }
+  | { ok: false; error: 'bad_duration'; balance: number };
+
+/** Runs one credit function. A lock conflict the database asks to retry is retried a few times. */
+async function call<T>(text: string, ...params: (string | number | null)[]): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const row = await one<{ r: T }>(text, ...params);
+      return row!.r;
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if ((code === '40001' || code === '40P01') && attempt < 3) continue;
+      throw e;
+    }
+  }
+}
+
+export const creditStatus = (userId: string) => call<CreditStatus>('SELECT credit_status(?) AS r', userId);
+
+/** Starts and pays for an edit. The same request id returns the same edit without charging again. */
+export const spendCredits = (userId: string, edit: { requestId: string; styleId: string; videoName: string; durationS: number }) =>
+  call<SpendResult>('SELECT spend_credits(?, ?, ?, ?, ?) AS r', userId, edit.requestId, edit.styleId, edit.videoName, edit.durationS);
+
+/** Adds credits by hand: testing and support for now, payments later. */
+export const grantCredits = (userId: string, amount: number, kind: 'monthly' | 'topup', note = '') =>
+  call<CreditStatus>('SELECT grant_credits(?, ?, ?, ?) AS r', userId, amount, kind, note);
+
+export const refundEdit = (editId: string, note = '') => call<{ ok: boolean; refunded?: number; balance?: number; error?: string }>('SELECT refund_edit(?, ?) AS r', editId, note);
+
+export interface EditRow {
+  id: string;
+  user_id: string;
+  request_id: string;
+  style_id: string;
+  video_name: string;
+  duration_s: string;
+  credits: number;
+  status: 'active' | 'failed' | 'refunded' | 'refund_denied';
+  preset_until: Date;
+  failure_reason: string | null;
+  refund_requested_at: Date | null;
+  created_at: Date;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** One of the user's edits, or null: someone else's edit looks the same as one that doesn't exist. */
+export async function ownEdit(userId: string, editId: string): Promise<EditRow | null> {
+  if (!UUID.test(editId)) return null;
+  return (await one<EditRow>('SELECT * FROM edits WHERE id = ? AND user_id = ?', editId, userId)) ?? null;
+}
+
+/**
+ * Marks an edit as failed and asks for its credits back, for the owner to review (refund_edit pays it).
+ * Asking again updates the reason and keeps the first request time. Null when the edit isn't the user's.
+ */
+export async function requestRefund(userId: string, editId: string, reason: string): Promise<EditRow | null> {
+  if (!UUID.test(editId)) return null;
+  return (await one<EditRow>(
+    // A refunded or already-reviewed edit keeps its status; only active or failed edits become (again) a request.
+    `UPDATE edits SET status = CASE WHEN status IN ('active', 'failed') THEN 'failed' ELSE status END, failure_reason = ?,
+       refund_requested_at = coalesce(refund_requested_at, now())
+     WHERE id = ? AND user_id = ? RETURNING *`,
+    reason, editId, userId,
+  )) ?? null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Style access: basic styles are for everyone, premium ones need an unlock (see migrations/006_style_access.sql).
+
+export type StyleLevel = 'basic' | 'premium';
+
+/** May this user edit in this style? */
+export async function styleAllowed(userId: string, styleId: string): Promise<boolean> {
+  return (await one<{ ok: boolean }>('SELECT style_allowed(?, ?) AS ok', userId, styleId))!.ok;
+}
+
+/** Every style's level that isn't basic, as a map (a style missing from it is basic). */
+export async function styleLevels(): Promise<Map<string, StyleLevel>> {
+  const rows = await all<{ style_id: string; level: StyleLevel }>('SELECT style_id, level FROM style_access');
+  return new Map(rows.map((r) => [r.style_id, r.level]));
+}
+
+/** The style ids this user unlocked. */
+export async function unlockedStyles(userId: string): Promise<string[]> {
+  return (await all<{ style_id: string }>('SELECT style_id FROM style_unlocks WHERE user_id = ? ORDER BY created_at', userId)).map((r) => r.style_id);
+}
+
+/** Makes a style basic or premium. */
+export async function setStyleLevel(styleId: string, level: StyleLevel) {
+  await one(
+    `INSERT INTO style_access (style_id, level) VALUES (?, ?)
+     ON CONFLICT (style_id) DO UPDATE SET level = excluded.level, updated_at = now()`,
+    styleId, level,
+  );
+}
+
+/** Unlocks one style forever. Unlocking it again changes nothing. */
+export async function unlockStyle(userId: string, styleId: string, source: 'single' | 'gift', note = '') {
+  await one(
+    'INSERT INTO style_unlocks (user_id, style_id, source, note) VALUES (?, ?, ?, ?) ON CONFLICT (user_id, style_id) DO NOTHING',
+    userId, styleId, source, note,
+  );
+}
+
+/** The bundle: unlocks every style that is premium right now (one row each). Returns the styles it added. */
+export async function unlockBundle(userId: string, note = ''): Promise<string[]> {
+  return (await all<{ style_id: string }>(
+    `INSERT INTO style_unlocks (user_id, style_id, source, note)
+     SELECT ?, style_id, 'bundle', ? FROM style_access WHERE level = 'premium'
+     ON CONFLICT (user_id, style_id) DO NOTHING
+     RETURNING style_id`,
+    userId, note,
+  )).map((r) => r.style_id);
+}
+
+/** Moves a user to another plan (new billing cycle from now; top-ups untouched). */
+export const setPlan = (userId: string, plan: string) => call<CreditStatus>('SELECT set_plan(?, ?) AS r', userId, plan);
+
+// ---------------------------------------------------------------------------------------------------------------
+// For the admin endpoint and (later) the website.
+
+/** A user's newest ledger rows: every grant, spend, refund and expiry. */
+export const creditHistory = (userId: string, limit = 50) =>
+  all<{ at: Date; kind: string; delta: number; balance_after: number; note: string; edit_id: string | null }>(
+    'SELECT at, kind, delta, balance_after, note, edit_id FROM credit_ledger WHERE user_id = ? ORDER BY at DESC, id DESC LIMIT ?',
+    userId, Math.min(Math.max(limit, 1), 500),
+  );
+
+/** Refund requests waiting for a decision, oldest first. */
+export const pendingRefunds = () =>
+  all<EditRow & { email: string }>(
+    `SELECT e.*, u.email FROM edits e JOIN users u ON u.id = e.user_id
+     WHERE e.status = 'failed' AND e.refund_requested_at IS NOT NULL ORDER BY e.refund_requested_at`,
+  );
+
+/** Says no to a refund request. The credits stay spent. */
+export async function denyRefund(editId: string): Promise<boolean> {
+  return !!(await one(`UPDATE edits SET status = 'refund_denied' WHERE id = ? AND status = 'failed' RETURNING id`, editId));
+}
