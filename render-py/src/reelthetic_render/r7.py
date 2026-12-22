@@ -752,27 +752,7 @@ class Film:
         s.c = c
         s.i = -1
         s.f = None
-        s.light = s.e.get("light_clothes", s.chest() > 200)
-        s.skin_ref = I.get("skin_crcb")
-        s.skin_prev = None
         s.check()
-
-    def chest(s):
-        """Brightness of the clothes just under the neck: light or white tops need a stricter skin test."""
-        I = s.info
-        h = I["chin"] - I["face_top"]
-        v = []
-        for q in (0.1, 0.3, 0.5, 0.7, 0.9):
-            c = cv2.VideoCapture(s.raw)
-            c.set(1, int(q * I["frames"]))
-            ok, f = c.read()
-            if ok:
-                g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
-                H_, W_ = g.shape
-                a = g[int((I["chin"] + 0.35 * h) * H_):int((I["chin"] + 1.2 * h) * H_), int((I["face_cx"] - 0.12) * W_):int((I["face_cx"] + 0.12) * W_)]
-                if a.size:
-                    v.append(np.percentile(a, 70))
-        return float(np.median(v)) if v else 100
 
     def check(s):
         """Warnings about the edit.json, printed once."""
@@ -801,37 +781,16 @@ class Film:
                 s.f = f
         return s.f
 
-    def grade(s, g, light):
+    def grade(s, g):
         """The dark moody grade. Returns (background, speaker), both float 0..255.
 
-        Clothes under the chin are darkened (unless edit.json says darken_clothes: false). Skin is kept, found by
-        its colour compared with the speaker's own face (from prep), so white or light clothes are never mistaken
-        for skin and never get patches. The skin mask is smoothed over time so it doesn't flicker.
+        The speaker's clothes are never masked or recoloured: a shirt or t-shirt keeps its real colour. Only the
+        light grade below touches the speaker (the same on skin and clothes).
         """
         chin = s.chin
-        u = g
         g = LUT[g]
         L = g.mean(2, keepdims=True)
         g = g * np.float32((0.97, 0.94, 0.95))
-        if s.e.get("darken_clothes", True):
-            small = cv2.resize(u, (W // 6, H // 6), interpolation=cv2.INTER_AREA)
-            if s.skin_ref:
-                ycc = cv2.cvtColor(cv2.GaussianBlur(small, (0, 0), 1.2), cv2.COLOR_BGR2YCrCb).astype(np.float32)
-                d = np.hypot(ycc[..., 1] - s.skin_ref[0], ycc[..., 2] - s.skin_ref[1])
-                near, far = (6, 13) if light else (8, 18)
-                sk = 1 - E.smoothstep(d, near, far)
-                sk *= 1 - E.smoothstep(ycc[..., 0], 238, 252)  # near-white is fabric, not skin
-            else:  # no face found in prep: the older red-ratio test
-                q4 = cv2.GaussianBlur(small.astype(np.float32) / 255, (0, 0), 1.6)
-                ra = (q4[..., 2] - q4[..., 1]) / (q4.mean(2) + 0.06)
-                sk = E.smoothstep(ra, *((0.10, 0.22) if light else (0.055, 0.125)))
-            if s.skin_prev is not None and s.skin_prev.shape == sk.shape:
-                sk = sk * 0.6 + s.skin_prev * 0.4
-            s.skin_prev = sk
-            skin = cv2.resize(sk.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
-            shirt = (L * 0.34 + 0.004) * np.float32((1.10, 1.02, 0.94))
-            q = E.smoothstep(YY, chin - 0.06, chin)[..., None]
-            g = g * (1 - q) + (g * skin + shirt * (1 - skin)) * q
         fg = g * (1 - 0.45 * E.smoothstep(YY, chin + 0.10, 1.0))[..., None] * 1.02
         fg = fg + np.float32((0.10, 0.035, 0.0)) * (E.smoothstep(0.5 - XX, 0.02, 0.34) * (0.25 + L[..., 0]))[..., None]
         bg = (L * 0.23 + 0.012) * np.float32((1.06, 1.04, 0.92)) * VIG[..., None]
@@ -914,7 +873,7 @@ class Film:
         Mm[0, 0] *= f.shape[1] / m0.shape[1]
         Mm[1, 1] *= f.shape[0] / m0.shape[0]
         m = np.clip((cv2.warpAffine(np.asarray(m0), Mm, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).astype(np.float32) / 255 - 0.12) / 0.80, 0, 1)
-        bg, fg = s.grade(g, s.light)
+        bg, fg = s.grade(g)
         bg = cv2.resize(cv2.GaussianBlur(cv2.resize(bg, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 3.2), (W, H))
         cv = Canvas()
         s.layer(cv, t, n, False)

@@ -44,7 +44,7 @@ def stills(edit, preset_path, work, times, out):
     while len(L) % cols:
         L.append(np.zeros_like(L[0]))
     cv2.imwrite(out, np.vstack([np.hstack(L[i:i + cols]) for i in range(0, len(L), cols)]))
-    return dict(saved=out, times=times, caption_y=F.cy, base_zoom=round(F.base, 2), light_clothes=bool(F.light))
+    return dict(saved=out, times=times, caption_y=F.cy, base_zoom=round(F.base, 2))
 
 
 # Each worker process opens the film once and keeps it for all the pieces it draws.

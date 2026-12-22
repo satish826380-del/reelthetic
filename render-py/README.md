@@ -41,7 +41,7 @@ Top level: `raw` (the video file), `out`, `scenes`. Optional:
 - `music`: a file the user gave you. Never anything else.
 - Sound: `no_sfx`, `sfx_gain_db` (-3 = softer), `extra_sfx` `[[recipe, t]]`, and `sfx_dir` (a folder of the user's own sound files, named after the sound roles).
 - Layout: `caption_y`, `poster_y` (px).
-- Clothes: `darken_clothes` (false keeps the real clothes) and `light_clothes` (true or false; normally detected).
+- Clothes are never masked or recoloured: shirts and t-shirts keep their real colour.
 
 Scene: `t` (start), `cut` (`cut`, `flash`, `pixels_blue`, `pixels_red`), `push` [zoom from, to], `items`,
 `hits` [t], `final_hit` t, or `cutaway`. Words are always `[[time, "WORD"], ...]`, taken from the transcript.
@@ -70,8 +70,7 @@ Or `two_sides`: a box with two labelled halves.
 - No logos unless the user supplied them.
 
 ## What prep handles
-- **Light or white clothes:** holes in the cut-out are filled. Skin is told apart from fabric by the speaker's
-  own skin colour.
+- **Light or white clothes:** holes in the cut-out are filled, so the poster words never show through a shirt.
 - **A microphone or object in front of the speaker:** a depth model finds it, and it stays in front of the poster words.
 - **Hands over the chest:** they are part of the speaker's cut-out.
 - **720p input:** it is upscaled with a light sharpen.
