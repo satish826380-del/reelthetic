@@ -28,7 +28,7 @@ export const STYLE_CARDS: StyleCard[] = [
   card('r2-agency-raw-vs-final', 'Agency cut', 'Offers · explainers', 'Fast cuts, two-line uppercase captions with a gradient payoff word, dark UI cards and one phone mockup.'),
   card('r3-dark-chrome-headline', 'Chrome', 'Podcasts · vlogs', 'A dark cinematic grade, a giant chrome headline behind you, sans + italic serif captions and glass chips.'),
   card('r4-purple-glass-serif', 'Purple glass', 'Study · lifestyle', 'A violet grade with a light leak, glowing ribbons behind you, pill and italic-serif captions, lavender glass.'),
-  card('r5-neon-agency', 'Neon', 'Motivation · offers', 'Agency captions plus giant neon words behind your head, lime arcs, halftone and glitch cuts.', false),
+  card('r5-3d-cyan-glow', '3D glow', 'Motivation · habits', 'Real 3D objects spring in around you on the key words, cyan-glow chest captions, full-screen 3D scenes with gradient titles and a cool, dark grade.'),
 ];
 
 /** Only the styles with an example edit to play. */

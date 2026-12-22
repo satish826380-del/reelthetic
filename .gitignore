@@ -16,3 +16,4 @@ next-env.d.ts
 
 # The r7 preset stays private (the repo is public). Import it with scripts/import-presets.ts.
 presets/r7-poster-behind-head/
+presets/r5-3d-cyan-glow/
