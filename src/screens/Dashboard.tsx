@@ -6,7 +6,7 @@
  * Data comes from /api/account and /api/styles, which only ever return the signed-in user's own rows.
  */
 import Link from 'next/link';
-import { Check, Copy, Gift, Lock, LogOut, Sparkles, Unlock } from 'lucide-react';
+import { Check, Copy, Gift, Lock, LogOut, Sparkles, Unlock, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Wordmark } from '../components/Wordmark';
 import { STYLE_CARDS } from '../data/styles';
@@ -222,6 +222,8 @@ const BADGE: Record<Access, { label: string; cls: string; icon: typeof Lock | nu
 };
 
 function Styles({ styles }: { styles: Style[] | null }) {
+  /** The one style video playing with sound; every other stays muted. */
+  const [sound, setSound] = useState<string | null>(null);
   return (
     <section aria-labelledby="styles-h">
       <div className="flex items-end justify-between gap-3">
@@ -230,7 +232,7 @@ function Styles({ styles }: { styles: Style[] | null }) {
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {(styles ?? Array.from({ length: 4 }, () => null)).map((s, i) =>
-          s ? <StyleCard key={s.style_id} s={s} /> : <li key={i} aria-busy className="card-lift aspect-[9/16] animate-pulse rounded-[18px]" />,
+          s ? <StyleCard key={s.style_id} s={s} loud={sound === s.style_id} onSound={(on) => setSound(on ? s.style_id : null)} /> : <li key={i} aria-busy className="card-lift aspect-[9/16] animate-pulse rounded-[18px]" />,
         )}
       </ul>
     </section>
@@ -250,7 +252,7 @@ function inSiteOrder(styles: Style[]) {
  * A muted example clip. It shows its still image straight away and only downloads and plays while it is on
  * screen, so a phone doesn't fetch every video at once.
  */
-function Preview({ src, poster, label }: { src: string; poster: string | null; label: string }) {
+function Preview({ src, poster, label, loud, onSound }: { src: string; poster: string | null; label: string; loud: boolean; onSound: (on: boolean) => void }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
@@ -259,13 +261,33 @@ function Preview({ src, poster, label }: { src: string; poster: string | null; l
     io.observe(v);
     return () => io.disconnect();
   }, [src]);
-  return <video ref={ref} src={src} poster={poster ?? undefined} muted loop playsInline preload="none" className="size-full object-cover" aria-label={label} />;
+  // Unmuting starts from a click, so browsers allow the sound.
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = !loud;
+    if (loud) void v.play().catch(() => {});
+  }, [loud]);
+  return (
+    <>
+      <video ref={ref} src={src} poster={poster ?? undefined} muted loop playsInline preload="none" className="size-full object-cover" aria-label={label} />
+      <button
+        type="button"
+        aria-label={loud ? 'Mute' : 'Unmute'}
+        aria-pressed={loud}
+        onClick={() => onSound(!loud)}
+        className="absolute bottom-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur-md transition-[background-color,transform] hover:bg-black/65 active:scale-90"
+      >
+        {loud ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
+      </button>
+    </>
+  );
 }
 
 /** The site's own card for a style (short name, who it suits, example video), when there is one. */
 const CARD = new Map(STYLE_CARDS.map((c) => [c.id, c]));
 
-function StyleCard({ s }: { s: Style }) {
+function StyleCard({ s, loud, onSound }: { s: Style; loud: boolean; onSound: (on: boolean) => void }) {
   const b = s.access ? BADGE[s.access] : null;
   const card = CARD.get(s.style_id);
   // The example edit in public/styles wins; the database's preview is the fallback.
@@ -293,7 +315,7 @@ function StyleCard({ s }: { s: Style }) {
     <li className="card-frame flex flex-col">
       <div className="relative aspect-[9/16] overflow-hidden rounded-[14px] bg-well">
         {video ? (
-          <Preview src={video} poster={poster} label={`${s.name} preview`} />
+          <Preview src={video} poster={poster} label={`${s.name} preview`} loud={loud} onSound={onSound} />
         ) : poster ? (
           <img src={poster} alt={`${s.name} preview`} loading="lazy" className="size-full object-cover" />
         ) : (

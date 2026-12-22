@@ -22,7 +22,7 @@ export default function PricingPage() {
   const maxCredits = MAX_SECONDS / SECONDS_PER_CREDIT;
 
   return (
-    <div className="min-h-[100dvh] bg-bg text-primary">
+    <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-4 md:px-6">
         <Link href="/" rel="home" className="rounded-md text-[23px]">
           <Wordmark />
@@ -31,6 +31,9 @@ export default function PricingPage() {
       </nav>
 
       <main className="mx-auto max-w-[1100px] px-4 pb-20 pt-6 md:px-6">
+        <p className="mb-3 inline-flex items-center rounded-full bg-accent/15 px-3 py-1 text-[13px] font-medium text-accent">
+          Ready-made styles: Claude edits in one go, with less trial and error and fewer tokens
+        </p>
         <h1 className="text-[32px] font-semibold tracking-tight md:text-[42px]">Pricing</h1>
         <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-secondary">
           Claude edits your video in the chat and sends the finished reel back. 1 credit covers up to {SECONDS_PER_CREDIT} seconds of

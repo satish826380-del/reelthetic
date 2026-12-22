@@ -165,7 +165,7 @@ export function AdminPanel() {
 
 function Page({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-[100dvh] bg-bg text-primary">
+    <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <main className="mx-auto max-w-[1100px] px-4 pb-20 pt-8 md:px-6">
         <h1 className="mb-6 text-[28px] font-semibold tracking-tight">Admin</h1>
         {children}
