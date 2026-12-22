@@ -133,7 +133,7 @@ export function AdminPanel() {
 
   return (
     <Page actions={<button type="button" onClick={forget} className="btn-ghost h-9 px-3 !text-[13px]">Forget the secret</button>}>
-      <div role="tablist" aria-label="Admin sections" className="mb-4 flex gap-1.5">
+      <div role="tablist" aria-label="Admin sections" className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:px-0">
         {(
           [
             ['users', 'Users'],
@@ -147,7 +147,7 @@ export function AdminPanel() {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={tab === id ? 'btn-primary h-9 px-4 !text-[13.5px]' : 'btn-ghost h-9 px-4 !text-[13.5px]'}
+            className={tab === id ? 'btn-primary h-9 shrink-0 px-4 !text-[13.5px]' : 'btn-ghost h-9 shrink-0 px-4 !text-[13.5px]'}
           >
             {label}
           </button>
@@ -222,13 +222,32 @@ function Users({ run, done }: { run: Run; done: Done }) {
         }}
         className="flex flex-wrap items-center gap-2"
       >
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by email or name" className="field h-10 max-w-sm" aria-label="Search users" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by email or name" className="field h-10 w-full sm:max-w-sm" aria-label="Search users" />
         <button type="submit" className="btn-outline h-10 px-4 !text-[13.5px]">Search</button>
         <button type="button" onClick={() => { setQuery(''); void load(''); }} className="btn-ghost h-10 px-3 !text-[13.5px]">Show all</button>
         <span className="text-[13px] text-muted">{users ? `${users.length} of ${total} users` : 'Loading…'}</span>
       </form>
 
-      <div className="card-lift overflow-x-auto rounded-[20px]">
+      {/* Phones: one card per user. */}
+      <ul className="space-y-3 md:hidden">
+        {users?.map((u) => (
+          <UserCard
+            key={u.email}
+            u={u}
+            plans={plans}
+            open={open?.email === u.email ? open.panel : null}
+            onOpen={(panel) => setOpen(open?.email === u.email && open.panel === panel ? null : { email: u.email, panel })}
+            onPlan={(p) => setPlan(u, p)}
+            onUnlockAll={() => unlockAll(u)}
+            run={run}
+            done={done}
+            reload={() => load()}
+          />
+        ))}
+      </ul>
+
+      {/* Tablets and computers: a table. */}
+      <div className="card-lift hidden overflow-x-auto rounded-[20px] md:block">
         <table className="w-full min-w-[860px] text-left text-[13.5px]">
           <thead className="text-muted">
             <tr>
@@ -258,16 +277,14 @@ function Users({ run, done }: { run: Run; done: Done }) {
             ))}
           </tbody>
         </table>
-        {users && !users.length && <p className="px-4 py-6 text-[14px] text-secondary">No users found.</p>}
       </div>
+      {users && !users.length && <p className="px-1 py-4 text-[14px] text-secondary">No users found.</p>}
       <p className="text-[12.5px] text-muted">A user appears here after their first sign-in. Credits show once they have opened the dashboard.</p>
     </section>
   );
 }
 
-function UserRowView({
-  u, plans, open, onOpen, onPlan, onUnlockAll, run, done, reload,
-}: {
+interface UserViewProps {
   u: UserRow;
   plans: Plan[];
   open: 'credits' | 'history' | null;
@@ -277,7 +294,89 @@ function UserRowView({
   run: Run;
   done: Done;
   reload: () => void;
-}) {
+}
+
+function PlanSelect({ u, plans, onPlan, className }: Pick<UserViewProps, 'u' | 'plans' | 'onPlan'> & { className: string }) {
+  return (
+    <select value={u.plan} onChange={(e) => onPlan(e.target.value)} className={`field h-9 !text-[13px] ${className}`} aria-label={`Plan for ${u.email}`}>
+      {plans.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name} ({p.monthly_credits}/month)
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function UserActions({ onOpen, onUnlockAll }: Pick<UserViewProps, 'onOpen' | 'onUnlockAll'>) {
+  return (
+    <>
+      <button type="button" onClick={() => onOpen('credits')} className="btn-primary h-9 px-3 !text-[12.5px]">Give credits</button>
+      <button type="button" onClick={onUnlockAll} className="btn-outline h-9 px-3 !text-[12.5px]">Unlock premium</button>
+      <button type="button" onClick={() => onOpen('history')} className="btn-ghost h-9 px-3 !text-[12.5px]">History</button>
+    </>
+  );
+}
+
+function UserPanel({ u, open, run, done, reload }: Pick<UserViewProps, 'u' | 'open' | 'run' | 'done' | 'reload'>) {
+  if (!open) return null;
+  return open === 'credits' ? (
+    <GiveCredits
+      email={u.email}
+      run={run}
+      onDone={(text) => {
+        done(text);
+        reload();
+      }}
+    />
+  ) : (
+    <History email={u.email} run={run} />
+  );
+}
+
+/** One user on a phone: who, plan, numbers, buttons, and the open panel underneath. */
+function UserCard(props: UserViewProps) {
+  const { u } = props;
+  return (
+    <li className="card-lift space-y-3 rounded-[18px] p-4 text-[13.5px]">
+      <div>
+        <p className="break-all font-medium">{u.email}</p>
+        {u.name && <p className="text-[12.5px] text-muted">{u.name}</p>}
+      </div>
+      <dl className="grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-[12px] bg-raised py-2">
+          <dt className="text-[11.5px] text-muted">Credits</dt>
+          <dd className="text-[16px] font-semibold tabular-nums">{u.balance}</dd>
+        </div>
+        <div className="rounded-[12px] bg-raised py-2">
+          <dt className="text-[11.5px] text-muted">Edits</dt>
+          <dd className="text-[16px] font-semibold tabular-nums">{u.edits}</dd>
+        </div>
+        <div className="rounded-[12px] bg-raised py-2">
+          <dt className="text-[11.5px] text-muted">Joined</dt>
+          <dd className="text-[12.5px] font-medium">{u.created_at ? day(u.created_at) : '–'}</dd>
+        </div>
+      </dl>
+      <label className="block space-y-1">
+        <span className="label block">Plan</span>
+        <PlanSelect u={u} plans={props.plans} onPlan={props.onPlan} className="w-full" />
+      </label>
+      <p className="text-[12.5px] text-secondary">Unlocked: {u.unlocked.length ? u.unlocked.join(', ') : 'none'}</p>
+      <div className="flex flex-wrap gap-2">
+        <UserActions onOpen={props.onOpen} onUnlockAll={props.onUnlockAll} />
+      </div>
+      {props.open && (
+        <div className="rounded-[14px] bg-raised/60 p-3">
+          <UserPanel {...props} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** One user as a table row (tablets and computers). */
+function UserRowView(props: UserViewProps) {
+  const { u } = props;
   return (
     <>
       <tr className="border-t border-line align-middle">
@@ -286,13 +385,7 @@ function UserRowView({
           {u.name && <p className="text-[12.5px] text-muted">{u.name}</p>}
         </td>
         <td className="px-4 py-3">
-          <select value={u.plan} onChange={(e) => onPlan(e.target.value)} className="field h-8 w-[150px] !text-[13px]" aria-label={`Plan for ${u.email}`}>
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.monthly_credits}/month)
-              </option>
-            ))}
-          </select>
+          <PlanSelect u={u} plans={props.plans} onPlan={props.onPlan} className="w-[160px]" />
         </td>
         <td className="px-4 py-3 text-right font-medium tabular-nums">{u.balance}</td>
         <td className="px-4 py-3 text-right tabular-nums text-secondary">{u.edits}</td>
@@ -300,27 +393,14 @@ function UserRowView({
         <td className="whitespace-nowrap px-4 py-3 text-secondary">{u.created_at ? day(u.created_at) : '–'}</td>
         <td className="px-4 py-3">
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => onOpen('credits')} className="btn-primary h-8 px-3 !text-[12.5px]">Give credits</button>
-            <button type="button" onClick={onUnlockAll} className="btn-outline h-8 px-3 !text-[12.5px]">Unlock premium</button>
-            <button type="button" onClick={() => onOpen('history')} className="btn-ghost h-8 px-3 !text-[12.5px]">History</button>
+            <UserActions onOpen={props.onOpen} onUnlockAll={props.onUnlockAll} />
           </div>
         </td>
       </tr>
-      {open && (
+      {props.open && (
         <tr>
           <td colSpan={7} className="bg-raised/60 px-4 py-4">
-            {open === 'credits' ? (
-              <GiveCredits
-                email={u.email}
-                run={run}
-                onDone={(text) => {
-                  done(text);
-                  reload();
-                }}
-              />
-            ) : (
-              <History email={u.email} run={run} />
-            )}
+            <UserPanel {...props} />
           </td>
         </tr>
       )}
@@ -346,22 +426,22 @@ function GiveCredits({ email, run, onDone }: { email: string; run: Run; onDone: 
       }}
       className="flex flex-wrap items-end gap-3"
     >
-      <label className="space-y-1">
+      <label className="w-full space-y-1 sm:w-auto">
         <span className="label block">Credits to give</span>
-        <input type="number" min={1} max={10000} value={amount} onChange={(e) => setAmount(e.target.value)} className="field h-9 w-28" />
+        <input type="number" min={1} max={10000} value={amount} onChange={(e) => setAmount(e.target.value)} className="field h-9 w-full sm:w-28" />
       </label>
-      <label className="space-y-1">
+      <label className="w-full space-y-1 sm:w-auto">
         <span className="label block">How long they last</span>
-        <select value={kind} onChange={(e) => setKind(e.target.value as 'topup' | 'monthly')} className="field h-9 w-[200px]">
+        <select value={kind} onChange={(e) => setKind(e.target.value as 'topup' | 'monthly')} className="field h-9 w-full sm:w-[200px]">
           <option value="topup">12 months (top-up)</option>
           <option value="monthly">Until this month ends</option>
         </select>
       </label>
-      <label className="min-w-[220px] flex-1 space-y-1">
+      <label className="w-full flex-1 space-y-1 sm:min-w-[220px]">
         <span className="label block">Note in their history (optional)</span>
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Gift from Reelthetic" className="field h-9" />
       </label>
-      <button type="submit" disabled={!valid || busy} className="btn-primary h-9 px-4 !text-[13px]">{busy ? 'Giving…' : `Give ${valid ? n : ''} credits`}</button>
+      <button type="submit" disabled={!valid || busy} className="btn-primary h-9 w-full px-4 !text-[13px] sm:w-auto">{busy ? 'Giving…' : `Give ${valid ? n : ''} credits`}</button>
     </form>
   );
 }
@@ -381,7 +461,7 @@ function History({ email, run }: { email: string; run: Run }) {
             <td className="whitespace-nowrap py-1.5 pr-4 text-secondary">{day(r.at)}</td>
             <td className="py-1.5 pr-4">{r.note || r.kind}</td>
             <td className={`py-1.5 pr-4 text-right tabular-nums ${r.delta > 0 ? 'text-emerald-300' : ''}`}>{r.delta > 0 ? `+${r.delta}` : r.delta}</td>
-            <td className="py-1.5 text-right tabular-nums text-secondary">balance {r.balance_after}</td>
+            <td className="hidden py-1.5 text-right tabular-nums text-secondary sm:table-cell">balance {r.balance_after}</td>
           </tr>
         ))}
       </tbody>
@@ -445,26 +525,20 @@ function Styles({ run, done }: { run: Run; done: Done }) {
 
   if (!styles) return <p className="text-[14px] text-muted">Loading…</p>;
   return (
-    <div className="card-lift overflow-x-auto rounded-[20px]">
-      <table className="w-full min-w-[560px] text-left text-[13.5px]">
-        <tbody>
-          {styles.map((s) => (
-            <tr key={s.style_id} className="border-t border-line first:border-0">
-              <td className="px-4 py-3">
-                <p className="font-medium">{s.style_id}</p>
-                <p className="text-[12.5px] text-muted">{s.name}</p>
-              </td>
-              <td className="px-4 py-3 text-right">
-                <select value={s.level} onChange={(e) => setLevel(s, e.target.value as 'basic' | 'premium')} className="field h-8 w-[220px] !text-[13px]" aria-label={`Level of ${s.style_id}`}>
-                  <option value="basic">Basic (free for everyone)</option>
-                  <option value="premium">Premium (needs an unlock)</option>
-                </select>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="card-lift divide-y divide-line rounded-[20px]">
+      {styles.map((s) => (
+        <li key={s.style_id} className="flex flex-col gap-2 px-4 py-3 text-[13.5px] sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="break-all font-medium">{s.style_id}</p>
+            <p className="text-[12.5px] text-muted">{s.name}</p>
+          </div>
+          <select value={s.level} onChange={(e) => setLevel(s, e.target.value as 'basic' | 'premium')} className="field h-9 w-full !text-[13px] sm:w-[230px]" aria-label={`Level of ${s.style_id}`}>
+            <option value="basic">Basic (free for everyone)</option>
+            <option value="premium">Premium (needs an unlock)</option>
+          </select>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -473,7 +547,7 @@ function Page({ children, actions }: { children: ReactNode; actions?: ReactNode 
     <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <main className="mx-auto max-w-[1200px] px-4 pb-20 pt-8 md:px-6">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <h1 className="text-[28px] font-semibold tracking-tight">Admin</h1>
+          <h1 className="text-[24px] font-semibold tracking-tight md:text-[28px]">Admin</h1>
           {actions}
         </div>
         {children}
