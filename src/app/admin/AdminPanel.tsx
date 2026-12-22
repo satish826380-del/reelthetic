@@ -2,8 +2,9 @@
 
 /**
  * The admin page's controls. Each form sends one action to POST /api/admin/credits (see that file for the list)
- * with `Authorization: Bearer <secret>`. The secret is kept in sessionStorage, so it is forgotten when the tab
- * closes, and it is never sent anywhere else.
+ * with `Authorization: Bearer <secret>`. The secret is remembered in this browser (localStorage) so it is pasted
+ * once, and Chrome can also save it like a normal password. It is never sent anywhere but this site's admin endpoint.
+ * "Forget the secret" removes it.
  */
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
@@ -29,7 +30,7 @@ export function AdminPanel() {
   const [refunds, setRefunds] = useState<Refund[] | null>(null);
 
   useEffect(() => {
-    const s = sessionStorage.getItem(KEY);
+    const s = localStorage.getItem(KEY);
     if (s) {
       setSecret(s);
       setSaved(true);
@@ -57,7 +58,7 @@ export function AdminPanel() {
 
   const saveSecret = (e: FormEvent) => {
     e.preventDefault();
-    sessionStorage.setItem(KEY, secret.trim());
+    localStorage.setItem(KEY, secret.trim());
     setSecret(secret.trim());
     setSaved(true);
   };
@@ -67,7 +68,8 @@ export function AdminPanel() {
       <Page>
         <form onSubmit={saveSecret} className="card-lift max-w-md space-y-3 rounded-[20px] p-6">
           <label htmlFor="secret" className="label block">Admin secret (ADMIN_SECRET from Vercel)</label>
-          <input id="secret" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} className="field h-10" />
+          <input type="text" name="username" autoComplete="username" value="reelthetic-admin" readOnly hidden />
+          <input id="secret" name="password" type="password" autoComplete="current-password" value={secret} onChange={(e) => setSecret(e.target.value)} className="field h-10" />
           {secret.trim().length > 0 && secret.trim().length < 32 && (
             <p role="alert" className="text-[13px] text-amber-200">
               This is {secret.trim().length} characters, but the admin secret is at least 32. You may have pasted something else,
@@ -75,7 +77,7 @@ export function AdminPanel() {
             </p>
           )}
           <button type="submit" disabled={secret.trim().length < 32} className="btn-primary h-10 px-5 !text-[14px]">Continue</button>
-          <p className="text-[12.5px] text-muted">Kept only in this tab until you close it.</p>
+          <p className="text-[12.5px] text-muted">Paste it once: this browser remembers it, and Chrome can save it too. Use “Forget the secret” on a shared computer.</p>
         </form>
       </Page>
     );
@@ -163,7 +165,7 @@ export function AdminPanel() {
         </section>
       )}
 
-      <button type="button" onClick={() => { sessionStorage.removeItem(KEY); setSecret(''); setSaved(false); }} className="btn-ghost mt-6 h-9 px-3 !text-[13px]">
+      <button type="button" onClick={() => { localStorage.removeItem(KEY); setSecret(''); setSaved(false); }} className="btn-ghost mt-6 h-9 px-3 !text-[13px]">
         Forget the secret
       </button>
     </Page>
