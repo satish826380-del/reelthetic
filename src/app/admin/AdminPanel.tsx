@@ -57,7 +57,8 @@ export function AdminPanel() {
 
   const saveSecret = (e: FormEvent) => {
     e.preventDefault();
-    sessionStorage.setItem(KEY, secret);
+    sessionStorage.setItem(KEY, secret.trim());
+    setSecret(secret.trim());
     setSaved(true);
   };
 
@@ -67,7 +68,13 @@ export function AdminPanel() {
         <form onSubmit={saveSecret} className="card-lift max-w-md space-y-3 rounded-[20px] p-6">
           <label htmlFor="secret" className="label block">Admin secret (ADMIN_SECRET from Vercel)</label>
           <input id="secret" type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} className="field h-10" />
-          <button type="submit" disabled={secret.length < 32} className="btn-primary h-10 px-5 !text-[14px]">Continue</button>
+          {secret.trim().length > 0 && secret.trim().length < 32 && (
+            <p role="alert" className="text-[13px] text-amber-200">
+              This is {secret.trim().length} characters, but the admin secret is at least 32. You may have pasted something else,
+              such as an email code. Paste the password you saved, the same one you put in Vercel.
+            </p>
+          )}
+          <button type="submit" disabled={secret.trim().length < 32} className="btn-primary h-10 px-5 !text-[14px]">Continue</button>
           <p className="text-[12.5px] text-muted">Kept only in this tab until you close it.</p>
         </form>
       </Page>
