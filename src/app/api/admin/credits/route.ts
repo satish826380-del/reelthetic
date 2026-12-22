@@ -14,6 +14,8 @@
  *   unlock_style    { email, style_id, note? }         one premium style, forever
  *   unlock_bundle   { email, note? }                   every style that is premium right now, forever
  *   set_style_level { style_id, level }                "basic" or "premium"
+ *   list_users      { query?, limit? }                 users (newest first), with plan, balance, edits and unlocks
+ *   list_styles     {}                                 every style with its level (basic or premium)
  *   list_refunds    {}                                 refund requests waiting for you
  *   refund          { edit_id, note? }                 gives an edit's credits back (once)
  *   deny_refund     { edit_id }                        says no; the credits stay spent
@@ -21,12 +23,12 @@
 import { timingSafeEqual } from 'node:crypto';
 import { HttpError, handle } from '../../../../../server/auth.ts';
 import {
-  creditHistory, creditStatus, creditsEnabled, denyRefund, grantCredits, pendingRefunds, PRICING, refundEdit, setPlan, setStyleLevel,
+  creditHistory, creditStatus, creditsEnabled, denyRefund, grantCredits, pendingRefunds, PRICING, refundEdit, setPlan, setStyleLevel, styleLevels,
   unlockBundle, unlockedStyles, unlockStyle,
 } from '../../../../../server/credits.ts';
-import { one } from '../../../../../server/db/index.ts';
+import { all, one } from '../../../../../server/db/index.ts';
 import { limit } from '../../../../../server/ratelimit.ts';
-import { styleExists } from '../../../../../server/styles.ts';
+import { listStyles, styleExists } from '../../../../../server/styles.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -126,6 +128,27 @@ export const POST = handle(async (request: Request) => {
       if (!level) throw new HttpError(400, '"level" must be basic or premium.');
       await setStyleLevel(id, level);
       return Response.json({ style_id: id, level });
+    }
+    case 'list_users': {
+      // Search by email or name; newest accounts first. A user who never opened the dashboard has no credit
+      // account yet: they show as the free plan with 0 credits until they do.
+      const q = typeof b.query === 'string' ? b.query.trim().toLowerCase().slice(0, 100) : '';
+      const n = Math.min(Math.max(Number(b.limit) || 100, 1), 500);
+      const users = await all(
+        `SELECT u.email, u.name, u.created_at, coalesce(a.plan, 'free') AS plan, credit_total(u.id) AS balance,
+           (SELECT count(*)::int FROM edits e WHERE e.user_id = u.id) AS edits,
+           (SELECT coalesce(array_agg(s.style_id ORDER BY s.style_id), '{}') FROM style_unlocks s WHERE s.user_id = u.id) AS unlocked
+         FROM users u LEFT JOIN credit_accounts a ON a.user_id = u.id
+         WHERE ? = '' OR lower(u.email) LIKE '%' || ? || '%' OR lower(u.name) LIKE '%' || ? || '%'
+         ORDER BY u.created_at DESC LIMIT ?`,
+        q, q, q, n,
+      );
+      const total = (await one<{ n: number }>('SELECT count(*)::int AS n FROM users'))!.n;
+      return Response.json({ users, total, plans: PRICING.plans });
+    }
+    case 'list_styles': {
+      const [styles, levels] = await Promise.all([listStyles(), styleLevels()]);
+      return Response.json({ styles: styles.map((s) => ({ style_id: s.style_id, name: s.name, level: levels.get(s.style_id) ?? 'basic' })) });
     }
     case 'list_refunds':
       return Response.json({ refunds: await pendingRefunds() });

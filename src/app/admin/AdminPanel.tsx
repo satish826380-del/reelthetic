@@ -1,16 +1,36 @@
 'use client';
 
 /**
- * The admin page's controls. Each form sends one action to POST /api/admin/credits (see that file for the list)
- * with `Authorization: Bearer <secret>`. The secret is remembered in this browser (localStorage) so it is pasted
- * once, and Chrome can also save it like a normal password. It is never sent anywhere but this site's admin endpoint.
- * "Forget the secret" removes it.
+ * The admin page: every user with their plan, credits and unlocks, and buttons to give credits, change plans,
+ * unlock styles, set style levels and answer refund requests. Each button sends one action to
+ * POST /api/admin/credits (see that file for the list) with `Authorization: Bearer <secret>`.
+ *
+ * The secret is remembered in this browser (localStorage) so it is pasted once, and Chrome can also save it like
+ * a normal password. It is never sent anywhere but this site's admin endpoint. "Forget the secret" removes it.
  */
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 
 const KEY = 'reelthetic:admin-secret';
 
 type Json = Record<string, unknown>;
+type Tab = 'users' | 'refunds' | 'styles';
+
+interface UserRow {
+  email: string;
+  name: string;
+  created_at: string;
+  plan: string;
+  balance: number;
+  edits: number;
+  unlocked: string[];
+}
+
+interface Plan {
+  id: string;
+  name: string;
+  price_inr: number;
+  monthly_credits: number;
+}
 
 interface Refund {
   id: string;
@@ -23,211 +43,441 @@ interface Refund {
   refund_requested_at: string;
 }
 
+interface StyleRow {
+  style_id: string;
+  name: string;
+  level: 'basic' | 'premium';
+}
+
+interface HistoryRow {
+  at: string;
+  kind: string;
+  delta: number;
+  balance_after: number;
+  note: string;
+}
+
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
 export function AdminPanel() {
   const [secret, setSecret] = useState('');
-  const [saved, setSaved] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; body: unknown } | null>(null);
-  const [refunds, setRefunds] = useState<Refund[] | null>(null);
+  const [ready, setReady] = useState(false);
+  const [tab, setTab] = useState<Tab>('users');
+  /** The last action's outcome, in plain words. */
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     const s = localStorage.getItem(KEY);
     if (s) {
       setSecret(s);
-      setSaved(true);
+      setReady(true);
     }
   }, []);
 
-  /** Sends one admin action and shows the reply. */
-  const run = async (action: string, body: Json = {}) => {
-    const r = await fetch('/api/admin/credits', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${secret}` },
-      body: JSON.stringify({ action, ...body }),
-    }).catch(() => null);
-    const json = (await r?.json().catch(() => null)) as Json | null;
-    const ok = !!r?.ok;
-    // The endpoint answers 404 to a wrong secret, on purpose: say so plainly here.
-    setResult({ ok, body: r?.status === 404 && !json?.error?.toString().includes('No ') ? 'Not allowed: check the admin secret.' : json ?? 'No reply.' });
-    return ok ? json : null;
-  };
+  /** Sends one admin action. Returns the reply, or null after showing what went wrong. */
+  const run = useCallback(
+    async (action: string, body: Json = {}): Promise<Json | null> => {
+      const r = await fetch('/api/admin/credits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${secret}` },
+        body: JSON.stringify({ action, ...body }),
+      }).catch(() => null);
+      const json = (await r?.json().catch(() => null)) as Json | null;
+      if (r?.ok) return json ?? {};
+      const error = typeof json?.error === 'string' ? json.error : '';
+      // The endpoint answers "Not found." to a wrong secret, on purpose, so nobody can tell it exists.
+      setMessage({
+        ok: false,
+        text: !r ? 'No connection. Try again.' : error === 'Not found.' ? 'The admin secret doesn’t match the one in Vercel. Press “Forget the secret” and paste it again.' : error || 'Something went wrong.',
+      });
+      return null;
+    },
+    [secret],
+  );
 
-  const loadRefunds = async () => {
-    const j = await run('list_refunds');
-    if (j) setRefunds(j.refunds as Refund[]);
-  };
+  const done = (text: string) => setMessage({ ok: true, text });
 
-  const saveSecret = (e: FormEvent) => {
+  const start = (e: FormEvent) => {
     e.preventDefault();
-    localStorage.setItem(KEY, secret.trim());
-    setSecret(secret.trim());
-    setSaved(true);
+    const s = secret.trim();
+    localStorage.setItem(KEY, s);
+    setSecret(s);
+    setReady(true);
   };
 
-  if (!saved)
+  const forget = () => {
+    localStorage.removeItem(KEY);
+    setSecret('');
+    setReady(false);
+    setMessage(null);
+  };
+
+  if (!ready)
     return (
       <Page>
-        <form onSubmit={saveSecret} className="card-lift max-w-md space-y-3 rounded-[20px] p-6">
+        <form onSubmit={start} className="card-lift max-w-md space-y-3 rounded-[20px] p-6">
           <label htmlFor="secret" className="label block">Admin secret (ADMIN_SECRET from Vercel)</label>
           <input type="text" name="username" autoComplete="username" value="reelthetic-admin" readOnly hidden />
           <input id="secret" name="password" type="password" autoComplete="current-password" value={secret} onChange={(e) => setSecret(e.target.value)} className="field h-10" />
           {secret.trim().length > 0 && secret.trim().length < 32 && (
             <p role="alert" className="text-[13px] text-amber-200">
-              This is {secret.trim().length} characters, but the admin secret is at least 32. You may have pasted something else,
-              such as an email code. Paste the password you saved, the same one you put in Vercel.
+              This is {secret.trim().length} characters, but the admin secret is at least 32. Paste the password you saved, the same one you
+              put in Vercel.
             </p>
           )}
           <button type="submit" disabled={secret.trim().length < 32} className="btn-primary h-10 px-5 !text-[14px]">Continue</button>
-          <p className="text-[12.5px] text-muted">Paste it once: this browser remembers it, and Chrome can save it too. Use “Forget the secret” on a shared computer.</p>
+          <p className="text-[12.5px] text-muted">Paste it once: this browser remembers it, and Chrome can save it too.</p>
         </form>
       </Page>
     );
 
   return (
-    <Page>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Look up a user">
-          <Form fields={[{ name: 'email', label: 'Email' }]} submit="Show" onSubmit={(v) => run('status', v)} />
-        </Card>
-
-        <Card title="Give credits">
-          <Form
-            fields={[
-              { name: 'email', label: 'Email' },
-              { name: 'amount', label: 'Credits', type: 'number' },
-              { name: 'kind', label: 'Kind', options: [['topup', 'Top-up (12 months)'], ['monthly', 'This month only']] },
-              { name: 'note', label: 'Note (shown in their history)', optional: true },
-            ]}
-            submit="Give"
-            onSubmit={(v) => run('grant', { ...v, amount: Number(v.amount) })}
-          />
-        </Card>
-
-        <Card title="Plan">
-          <Form
-            fields={[
-              { name: 'email', label: 'Email' },
-              { name: 'plan', label: 'Plan', options: [['free', 'Free'], ['creator', 'Creator'], ['pro', 'Pro']] },
-            ]}
-            submit="Set plan"
-            onSubmit={(v) => run('set_plan', v)}
-          />
-          <Form fields={[{ name: 'email', label: 'Email' }]} submit="Add a ₹99 top-up (15 credits)" onSubmit={(v) => run('topup', v)} />
-        </Card>
-
-        <Card title="Unlock styles">
-          <Form
-            fields={[
-              { name: 'email', label: 'Email' },
-              { name: 'style_id', label: 'Style id (e.g. r7-poster-behind-head)' },
-            ]}
-            submit="Unlock this style"
-            onSubmit={(v) => run('unlock_style', v)}
-          />
-          <Form fields={[{ name: 'email', label: 'Email' }]} submit="Unlock all premium styles" onSubmit={(v) => run('unlock_bundle', v)} />
-        </Card>
-
-        <Card title="Style level">
-          <Form
-            fields={[
-              { name: 'style_id', label: 'Style id' },
-              { name: 'level', label: 'Level', options: [['premium', 'Premium (needs an unlock)'], ['basic', 'Basic (free for everyone)']] },
-            ]}
-            submit="Save"
-            onSubmit={(v) => run('set_style_level', v)}
-          />
-        </Card>
-
-        <Card title="Refund requests">
-          <button type="button" onClick={loadRefunds} className="btn-outline h-9 px-4 !text-[13px]">Load requests</button>
-          {refunds && !refunds.length && <p className="text-[13.5px] text-secondary">No requests waiting.</p>}
-          {refunds?.map((r) => (
-            <div key={r.id} className="rounded-[14px] bg-raised p-3 text-[13px]">
-              <p className="font-medium">{r.email}</p>
-              <p className="text-secondary">
-                {r.video_name || 'Video'} · {r.style_id} · {Math.round(Number(r.duration_s))} s · {r.credits} credit{r.credits === 1 ? '' : 's'}
-              </p>
-              <p className="mt-1 text-primary">“{r.failure_reason || 'No reason given'}”</p>
-              <div className="mt-2 flex gap-2">
-                <button type="button" onClick={async () => { if (await run('refund', { edit_id: r.id })) void loadRefunds(); }} className="btn-primary h-8 px-3 !text-[12.5px]">Refund</button>
-                <button type="button" onClick={async () => { if (await run('deny_refund', { edit_id: r.id })) void loadRefunds(); }} className="btn-ghost h-8 px-3 !text-[12.5px]">Deny</button>
-              </div>
-            </div>
-          ))}
-        </Card>
+    <Page actions={<button type="button" onClick={forget} className="btn-ghost h-9 px-3 !text-[13px]">Forget the secret</button>}>
+      <div role="tablist" aria-label="Admin sections" className="mb-4 flex gap-1.5">
+        {(
+          [
+            ['users', 'Users'],
+            ['refunds', 'Refund requests'],
+            ['styles', 'Styles'],
+          ] as [Tab, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={tab === id ? 'btn-primary h-9 px-4 !text-[13.5px]' : 'btn-ghost h-9 px-4 !text-[13.5px]'}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
-      {result && (
-        <section aria-live="polite" className="card-lift mt-4 rounded-[20px] p-4">
-          <p className={result.ok ? 'text-[13px] text-emerald-300' : 'text-[13px] text-red-300'}>{result.ok ? 'Done' : 'Not done'}</p>
-          <pre className="mt-2 max-h-[420px] overflow-auto whitespace-pre-wrap break-words text-[12.5px] text-secondary">
-            {typeof result.body === 'string' ? result.body : JSON.stringify(result.body, null, 2)}
-          </pre>
-        </section>
+      {message && (
+        <p role="status" className={`mb-4 rounded-[12px] px-4 py-2.5 text-[13.5px] ${message.ok ? 'bg-emerald-500/10 text-emerald-200' : 'bg-red-500/10 text-red-200'}`}>
+          {message.text}
+        </p>
       )}
 
-      <button type="button" onClick={() => { localStorage.removeItem(KEY); setSecret(''); setSaved(false); }} className="btn-ghost mt-6 h-9 px-3 !text-[13px]">
-        Forget the secret
-      </button>
+      {tab === 'users' && <Users run={run} done={done} />}
+      {tab === 'refunds' && <Refunds run={run} done={done} />}
+      {tab === 'styles' && <Styles run={run} done={done} />}
     </Page>
   );
 }
 
-function Page({ children }: { children: ReactNode }) {
-  return (
-    <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
-      <main className="mx-auto max-w-[1100px] px-4 pb-20 pt-8 md:px-6">
-        <h1 className="mb-6 text-[28px] font-semibold tracking-tight">Admin</h1>
-        {children}
-      </main>
-    </div>
-  );
-}
+type Run = (action: string, body?: Json) => Promise<Json | null>;
+type Done = (text: string) => void;
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+/** Every user, newest first, with their plan, credits and unlocks, and what you can do for each. */
+function Users({ run, done }: { run: Run; done: Done }) {
+  const [users, setUsers] = useState<UserRow[] | null>(null);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [total, setTotal] = useState(0);
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<{ email: string; panel: 'credits' | 'history' } | null>(null);
+
+  const load = useCallback(
+    async (q = query) => {
+      const j = await run('list_users', { query: q });
+      if (!j) return;
+      setUsers(j.users as UserRow[]);
+      setPlans(j.plans as Plan[]);
+      setTotal(j.total as number);
+    },
+    [run, query],
+  );
+
+  useEffect(() => {
+    void load('');
+    // Only on first show; searching calls load itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setPlan = async (u: UserRow, plan: string) => {
+    if (plan === u.plan) return;
+    const name = plans.find((p) => p.id === plan)?.name ?? plan;
+    if (await run('set_plan', { email: u.email, plan })) {
+      done(`${u.email} is now on the ${name} plan. Their monthly credits were reset to the new plan’s amount.`);
+      void load();
+    }
+  };
+
+  const unlockAll = async (u: UserRow) => {
+    const j = await run('unlock_bundle', { email: u.email });
+    if (j) {
+      const added = (j.added as string[]) ?? [];
+      done(added.length ? `Unlocked ${added.length} premium style${added.length === 1 ? '' : 's'} for ${u.email}.` : `${u.email} already has every premium style.`);
+      void load();
+    }
+  };
+
   return (
-    <section className="card-lift space-y-3 rounded-[20px] p-5">
-      <h2 className="text-[16px] font-semibold">{title}</h2>
-      {children}
+    <section className="space-y-3">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void load();
+        }}
+        className="flex flex-wrap items-center gap-2"
+      >
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by email or name" className="field h-10 max-w-sm" aria-label="Search users" />
+        <button type="submit" className="btn-outline h-10 px-4 !text-[13.5px]">Search</button>
+        <button type="button" onClick={() => { setQuery(''); void load(''); }} className="btn-ghost h-10 px-3 !text-[13.5px]">Show all</button>
+        <span className="text-[13px] text-muted">{users ? `${users.length} of ${total} users` : 'Loading…'}</span>
+      </form>
+
+      <div className="card-lift overflow-x-auto rounded-[20px]">
+        <table className="w-full min-w-[860px] text-left text-[13.5px]">
+          <thead className="text-muted">
+            <tr>
+              <th scope="col" className="px-4 py-3 font-normal">User</th>
+              <th scope="col" className="px-4 py-3 font-normal">Plan</th>
+              <th scope="col" className="px-4 py-3 text-right font-normal">Credits</th>
+              <th scope="col" className="px-4 py-3 text-right font-normal">Edits</th>
+              <th scope="col" className="px-4 py-3 font-normal">Unlocked</th>
+              <th scope="col" className="px-4 py-3 font-normal">Joined</th>
+              <th scope="col" className="px-4 py-3 font-normal"><span className="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {users?.map((u) => (
+              <UserRowView
+                key={u.email}
+                u={u}
+                plans={plans}
+                open={open?.email === u.email ? open.panel : null}
+                onOpen={(panel) => setOpen(open?.email === u.email && open.panel === panel ? null : { email: u.email, panel })}
+                onPlan={(p) => setPlan(u, p)}
+                onUnlockAll={() => unlockAll(u)}
+                run={run}
+                done={done}
+                reload={() => load()}
+              />
+            ))}
+          </tbody>
+        </table>
+        {users && !users.length && <p className="px-4 py-6 text-[14px] text-secondary">No users found.</p>}
+      </div>
+      <p className="text-[12.5px] text-muted">A user appears here after their first sign-in. Credits show once they have opened the dashboard.</p>
     </section>
   );
 }
 
-interface Field {
-  name: string;
-  label: string;
-  type?: 'text' | 'number';
-  options?: [string, string][];
-  optional?: boolean;
+function UserRowView({
+  u, plans, open, onOpen, onPlan, onUnlockAll, run, done, reload,
+}: {
+  u: UserRow;
+  plans: Plan[];
+  open: 'credits' | 'history' | null;
+  onOpen: (panel: 'credits' | 'history') => void;
+  onPlan: (plan: string) => void;
+  onUnlockAll: () => void;
+  run: Run;
+  done: Done;
+  reload: () => void;
+}) {
+  return (
+    <>
+      <tr className="border-t border-line align-middle">
+        <td className="px-4 py-3">
+          <p className="font-medium">{u.email}</p>
+          {u.name && <p className="text-[12.5px] text-muted">{u.name}</p>}
+        </td>
+        <td className="px-4 py-3">
+          <select value={u.plan} onChange={(e) => onPlan(e.target.value)} className="field h-8 w-[150px] !text-[13px]" aria-label={`Plan for ${u.email}`}>
+            {plans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.monthly_credits}/month)
+              </option>
+            ))}
+          </select>
+        </td>
+        <td className="px-4 py-3 text-right font-medium tabular-nums">{u.balance}</td>
+        <td className="px-4 py-3 text-right tabular-nums text-secondary">{u.edits}</td>
+        <td className="px-4 py-3 text-[12.5px] text-secondary">{u.unlocked.length ? u.unlocked.join(', ') : '–'}</td>
+        <td className="whitespace-nowrap px-4 py-3 text-secondary">{u.created_at ? day(u.created_at) : '–'}</td>
+        <td className="px-4 py-3">
+          <div className="flex justify-end gap-1.5">
+            <button type="button" onClick={() => onOpen('credits')} className="btn-primary h-8 px-3 !text-[12.5px]">Give credits</button>
+            <button type="button" onClick={onUnlockAll} className="btn-outline h-8 px-3 !text-[12.5px]">Unlock premium</button>
+            <button type="button" onClick={() => onOpen('history')} className="btn-ghost h-8 px-3 !text-[12.5px]">History</button>
+          </div>
+        </td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={7} className="bg-raised/60 px-4 py-4">
+            {open === 'credits' ? (
+              <GiveCredits
+                email={u.email}
+                run={run}
+                onDone={(text) => {
+                  done(text);
+                  reload();
+                }}
+              />
+            ) : (
+              <History email={u.email} run={run} />
+            )}
+          </td>
+        </tr>
+      )}
+    </>
+  );
 }
 
-/** A small form: one input (or select) per field, sent as { name: value }. */
-function Form({ fields, submit, onSubmit }: { fields: Field[]; submit: string; onSubmit: (values: Record<string, string>) => Promise<unknown> }) {
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.name, f.options?.[0][0] ?? ''])));
+function GiveCredits({ email, run, onDone }: { email: string; run: Run; onDone: (text: string) => void }) {
+  const [amount, setAmount] = useState('10');
+  const [kind, setKind] = useState<'topup' | 'monthly'>('topup');
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const ready = fields.every((f) => f.optional || values[f.name].trim());
+  const n = Number(amount);
+  const valid = Number.isInteger(n) && n >= 1 && n <= 10000;
   return (
     <form
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
-        await onSubmit(Object.fromEntries(Object.entries(values).map(([k, v]) => [k, v.trim()])));
+        const j = await run('grant', { email, amount: n, kind, note });
         setBusy(false);
+        if (j) onDone(`Gave ${n} credit${n === 1 ? '' : 's'} to ${email}. Their balance is now ${j.balance as number}.`);
       }}
-      className="space-y-2"
+      className="flex flex-wrap items-end gap-3"
     >
-      {fields.map((f) => (
-        <label key={f.name} className="block space-y-1">
-          <span className="label">{f.label}</span>
-          {f.options ? (
-            <select value={values[f.name]} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} className="field h-9">
-              {f.options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          ) : (
-            <input type={f.type ?? 'text'} value={values[f.name]} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} className="field h-9" />
-          )}
-        </label>
-      ))}
-      <button type="submit" disabled={busy || !ready} className="btn-primary h-9 px-4 !text-[13px]">{busy ? 'Working…' : submit}</button>
+      <label className="space-y-1">
+        <span className="label block">Credits to give</span>
+        <input type="number" min={1} max={10000} value={amount} onChange={(e) => setAmount(e.target.value)} className="field h-9 w-28" />
+      </label>
+      <label className="space-y-1">
+        <span className="label block">How long they last</span>
+        <select value={kind} onChange={(e) => setKind(e.target.value as 'topup' | 'monthly')} className="field h-9 w-[200px]">
+          <option value="topup">12 months (top-up)</option>
+          <option value="monthly">Until this month ends</option>
+        </select>
+      </label>
+      <label className="min-w-[220px] flex-1 space-y-1">
+        <span className="label block">Note in their history (optional)</span>
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Gift from Reelthetic" className="field h-9" />
+      </label>
+      <button type="submit" disabled={!valid || busy} className="btn-primary h-9 px-4 !text-[13px]">{busy ? 'Giving…' : `Give ${valid ? n : ''} credits`}</button>
     </form>
+  );
+}
+
+function History({ email, run }: { email: string; run: Run }) {
+  const [rows, setRows] = useState<HistoryRow[] | null>(null);
+  useEffect(() => {
+    void run('status', { email }).then((j) => j && setRows(j.history as HistoryRow[]));
+  }, [email, run]);
+  if (!rows) return <p className="text-[13px] text-muted">Loading…</p>;
+  if (!rows.length) return <p className="text-[13px] text-secondary">No credit changes yet.</p>;
+  return (
+    <table className="w-full text-left text-[13px]">
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i} className="border-t border-line first:border-0">
+            <td className="whitespace-nowrap py-1.5 pr-4 text-secondary">{day(r.at)}</td>
+            <td className="py-1.5 pr-4">{r.note || r.kind}</td>
+            <td className={`py-1.5 pr-4 text-right tabular-nums ${r.delta > 0 ? 'text-emerald-300' : ''}`}>{r.delta > 0 ? `+${r.delta}` : r.delta}</td>
+            <td className="py-1.5 text-right tabular-nums text-secondary">balance {r.balance_after}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Refund requests users sent from their dashboard (or Claude sent for a failed edit). */
+function Refunds({ run, done }: { run: Run; done: Done }) {
+  const [refunds, setRefunds] = useState<Refund[] | null>(null);
+  const load = useCallback(async () => {
+    const j = await run('list_refunds');
+    if (j) setRefunds(j.refunds as Refund[]);
+  }, [run]);
+  useEffect(() => void load(), [load]);
+
+  const decide = async (r: Refund, yes: boolean) => {
+    const j = await run(yes ? 'refund' : 'deny_refund', { edit_id: r.id });
+    if (!j) return;
+    done(yes ? `Refunded ${(j.refunded as number) ?? r.credits} credit(s) to ${r.email}.` : `Declined the refund for ${r.email}. The credits stay spent.`);
+    void load();
+  };
+
+  if (!refunds) return <p className="text-[14px] text-muted">Loading…</p>;
+  if (!refunds.length) return <p className="text-[14px] text-secondary">No refund requests waiting.</p>;
+  return (
+    <ul className="grid gap-3 md:grid-cols-2">
+      {refunds.map((r) => (
+        <li key={r.id} className="card-lift space-y-1.5 rounded-[18px] p-4 text-[13.5px]">
+          <p className="font-medium">{r.email}</p>
+          <p className="text-secondary">
+            {r.video_name || 'Video'} · {r.style_id} · {Math.round(Number(r.duration_s))} s · {r.credits} credit{r.credits === 1 ? '' : 's'} · asked {day(r.refund_requested_at)}
+          </p>
+          <p>“{r.failure_reason || 'No reason given'}”</p>
+          <div className="flex gap-2 pt-1">
+            <button type="button" onClick={() => decide(r, true)} className="btn-primary h-8 px-3 !text-[12.5px]">Refund the credits</button>
+            <button type="button" onClick={() => decide(r, false)} className="btn-ghost h-8 px-3 !text-[12.5px]">Decline</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Every style and whether it is free for everyone (basic) or needs an unlock (premium). */
+function Styles({ run, done }: { run: Run; done: Done }) {
+  const [styles, setStyles] = useState<StyleRow[] | null>(null);
+  const load = useCallback(async () => {
+    const j = await run('list_styles');
+    if (j) setStyles(j.styles as StyleRow[]);
+  }, [run]);
+  useEffect(() => void load(), [load]);
+
+  const setLevel = async (s: StyleRow, level: 'basic' | 'premium') => {
+    if (level === s.level) return;
+    if (await run('set_style_level', { style_id: s.style_id, level })) {
+      done(level === 'premium' ? `${s.style_id} is now premium: users need an unlock to use it.` : `${s.style_id} is now free for everyone.`);
+      void load();
+    }
+  };
+
+  if (!styles) return <p className="text-[14px] text-muted">Loading…</p>;
+  return (
+    <div className="card-lift overflow-x-auto rounded-[20px]">
+      <table className="w-full min-w-[560px] text-left text-[13.5px]">
+        <tbody>
+          {styles.map((s) => (
+            <tr key={s.style_id} className="border-t border-line first:border-0">
+              <td className="px-4 py-3">
+                <p className="font-medium">{s.style_id}</p>
+                <p className="text-[12.5px] text-muted">{s.name}</p>
+              </td>
+              <td className="px-4 py-3 text-right">
+                <select value={s.level} onChange={(e) => setLevel(s, e.target.value as 'basic' | 'premium')} className="field h-8 w-[220px] !text-[13px]" aria-label={`Level of ${s.style_id}`}>
+                  <option value="basic">Basic (free for everyone)</option>
+                  <option value="premium">Premium (needs an unlock)</option>
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Page({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
+      <main className="mx-auto max-w-[1200px] px-4 pb-20 pt-8 md:px-6">
+        <div className="mb-6 flex items-center justify-between gap-3">
+          <h1 className="text-[28px] font-semibold tracking-tight">Admin</h1>
+          {actions}
+        </div>
+        {children}
+      </main>
+    </div>
   );
 }
