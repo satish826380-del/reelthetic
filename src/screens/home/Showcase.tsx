@@ -65,7 +65,7 @@ const STEPS = [
   { icon: Type, title: 'Captions', text: 'Words from your own speech, timed and kept off your face.' },
   { icon: Sparkles, title: 'Motion', text: 'Depth words, cards and transitions from the style you chose.' },
   { icon: AudioLines, title: 'Sound', text: 'Effects land on their peak; the mix is set to −14 LUFS.' },
-  { icon: UserRound, title: 'You', text: 'Open it in the editor and change any cut, word or sound.' },
+  { icon: UserRound, title: 'You', text: 'Ask Claude for changes in the same chat; they are free for 48 hours.' },
 ];
 
 /** "Raw take in, finished reel out": the five things an edit does. */

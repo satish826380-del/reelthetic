@@ -1,15 +1,16 @@
 'use client';
 
 /**
- * The signed-in home with NEW_DASHBOARD on (/app): credits, how to edit a video with Claude, the styles, and the
- * credit history. Nothing is rendered or exported here: Claude edits the video in the chat and sends the MP4 back.
+ * The signed-in home (/app): credits, how to edit a video with Claude, recent edits (with refund requests), the
+ * referral link, the styles and the credit history. Nothing is rendered or exported here: Claude edits the video in the chat and sends the MP4 back.
  * Data comes from /api/account and /api/styles, which only ever return the signed-in user's own rows.
  */
 import Link from 'next/link';
-import { Check, Copy, Lock, LogOut, Sparkles, Unlock } from 'lucide-react';
+import { Check, Copy, Gift, Lock, LogOut, Sparkles, Unlock } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Wordmark } from '../components/Wordmark';
 import { STYLE_CARDS } from '../data/styles';
+import { REF_KEY } from '../lib/referral';
 import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
 import { useSession } from '../store/session';
@@ -33,8 +34,24 @@ interface HistoryRow {
   note: string;
 }
 
+interface Edit {
+  id: string;
+  style_id: string;
+  video_name: string;
+  duration_s: string;
+  credits: number;
+  status: 'active' | 'failed' | 'refunded' | 'refund_denied';
+  refund_requested_at: string | null;
+  created_at: string;
+}
+
 interface Account {
   credits: boolean;
+  edits?: Edit[];
+  refund_days?: number;
+  bonus_claimed?: boolean;
+  referral?: { code: string; joined: number; link: string } | null;
+  pricing?: { bonus: { signup: number; referral: number; referral_cap: number } };
   mcp_url: string;
   plan?: string;
   monthly_credits?: number;
@@ -47,6 +64,9 @@ interface Account {
   history?: HistoryRow[];
 }
 
+const getJson = (url: string) =>
+  fetch(url, { credentials: 'include' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? 'Sign in again.' : 'Could not load your account.'))));
+
 const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 
 export default function Dashboard() {
@@ -55,11 +75,30 @@ export default function Dashboard() {
   const [styles, setStyles] = useState<Style[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const loadAccount = () => getJson('/api/account').then(setAccount).catch((e: Error) => setError(e.message));
+
   useEffect(() => {
-    const get = (url: string) => fetch(url, { credentials: 'include' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? 'Sign in again.' : 'Could not load your account.'))));
-    get('/api/account').then(setAccount).catch((e: Error) => setError(e.message));
-    get('/api/styles').then((j: { styles: Style[] }) => setStyles(inSiteOrder(j.styles))).catch((e: Error) => setError(e.message));
+    void loadAccount();
+    getJson('/api/styles').then((j: { styles: Style[] }) => setStyles(inSiteOrder(j.styles))).catch((e: Error) => setError(e.message));
   }, []);
+
+  // First visit with bonuses on: claim the sign-up bonus (with the friend's referral code saved when the user
+  // arrived through /signup?ref=CODE), then reload so the new credits show. The server gives it only once.
+  useEffect(() => {
+    if (account?.bonus_claimed !== false) return;
+    const ref = localStorage.getItem(REF_KEY);
+    void fetch('/api/account/welcome', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref }),
+    })
+      .then(() => {
+        localStorage.removeItem(REF_KEY);
+        return loadAccount();
+      })
+      .catch(() => {});
+  }, [account?.bonus_claimed]);
 
   const signOut = () => {
     go('home');
@@ -91,6 +130,8 @@ export default function Dashboard() {
           <Connect url={account?.mcp_url} />
         </div>
 
+        {account?.credits && <Edits edits={account.edits ?? []} refundDays={account.refund_days ?? 7} onChange={loadAccount} />}
+        {account?.referral && account.pricing && <Invite referral={account.referral} bonus={account.pricing.bonus} />}
         <Styles styles={styles} />
         {account?.credits && <History rows={account.history ?? []} />}
       </main>
@@ -326,6 +367,114 @@ function History({ rows }: { rows: HistoryRow[] }) {
       ) : (
         <p className="mt-3 text-[14px] text-secondary">Nothing yet.</p>
       )}
+    </section>
+  );
+}
+
+/** Copies text and shows "Copied" for a moment. */
+function useCopy() {
+  const [copied, setCopied] = useState(false);
+  const copy = (text: string) =>
+    void navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  return { copied, copy };
+}
+
+const STATUS: Record<Edit['status'], { label: string; cls: string }> = {
+  active: { label: 'Done', cls: 'bg-white/10 text-white/80' },
+  failed: { label: 'Refund requested', cls: 'bg-amber-400/15 text-amber-200' },
+  refunded: { label: 'Refunded', cls: 'bg-emerald-500/15 text-emerald-300' },
+  refund_denied: { label: 'Refund declined', cls: 'bg-red-500/15 text-red-300' },
+};
+
+/** The user's recent edits made through Claude, with a way to ask for credits back when one went wrong. */
+function Edits({ edits, refundDays, onChange }: { edits: Edit[]; refundDays: number; onChange: () => void }) {
+  const [asking, setAsking] = useState<string | null>(null);
+  return (
+    <section aria-labelledby="edits-h">
+      <h2 id="edits-h" className="text-[20px] font-semibold">Recent edits</h2>
+      {edits.length ? (
+        <ul className="card-lift mt-4 divide-y divide-line rounded-[20px]">
+          {edits.map((e) => {
+            const st = STATUS[e.status];
+            const canAsk = e.status === 'active' && Date.now() - new Date(e.created_at).getTime() < refundDays * 86_400_000;
+            const name = CARD.get(e.style_id)?.name ?? e.style_id;
+            return (
+              <li key={e.id} className="px-4 py-3">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]">
+                  <span className="min-w-0 flex-1 truncate font-medium">{e.video_name || 'Video'}</span>
+                  <span className="text-secondary">{name}</span>
+                  <span className="tabular-nums text-secondary">{Math.round(Number(e.duration_s))} s</span>
+                  <span className="tabular-nums text-secondary">{e.credits} credit{e.credits === 1 ? '' : 's'}</span>
+                  <span className="text-muted">{day(e.created_at)}</span>
+                  <span className={cx('rounded-full px-2.5 py-0.5 text-[12px] font-medium', st.cls)}>{st.label}</span>
+                  {canAsk && asking !== e.id && (
+                    <button type="button" onClick={() => setAsking(e.id)} className="btn-ghost h-8 px-3 !text-[12.5px]">Request refund</button>
+                  )}
+                </div>
+                {asking === e.id && <RefundForm editId={e.id} onDone={() => { setAsking(null); onChange(); }} onCancel={() => setAsking(null)} />}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="mt-3 text-[14px] text-secondary">No edits yet. Attach a video in Claude to make your first one.</p>
+      )}
+      <p className="mt-2 text-[12.5px] text-muted">If an edit went wrong, you can ask for its credits back within {refundDays} days. We check each request.</p>
+    </section>
+  );
+}
+
+function RefundForm({ editId, onDone, onCancel }: { editId: string; onDone: () => void; onCancel: () => void }) {
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const send = async () => {
+    setBusy(true);
+    setError(null);
+    const r = await fetch('/api/account/refund', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ edit_id: editId, reason }),
+    }).catch(() => null);
+    setBusy(false);
+    if (r?.ok) return onDone();
+    setError(((await r?.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Could not send the request.');
+  };
+  return (
+    <div className="mt-3 space-y-2">
+      <label className="label block" htmlFor={`why-${editId}`}>What went wrong?</label>
+      <textarea id={`why-${editId}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} className="field py-2" placeholder="For example: the captions were wrong, or no video came back" />
+      {error && <p role="alert" className="text-[13px] text-red-300">{error}</p>}
+      <div className="flex gap-2">
+        <button type="button" disabled={busy || reason.trim().length < 5} onClick={send} className="btn-primary h-9 px-4 !text-[13px]">{busy ? 'Sending…' : 'Send request'}</button>
+        <button type="button" onClick={onCancel} className="btn-ghost h-9 px-3 !text-[13px]">Cancel</button>
+      </div>
+    </div>
+  );
+}
+
+/** The user's referral link: both people get bonus credits when a friend signs up with it. */
+function Invite({ referral, bonus }: { referral: { link: string; joined: number }; bonus: { referral: number; referral_cap: number } }) {
+  const { copied, copy } = useCopy();
+  return (
+    <section aria-labelledby="invite-h" className="card-lift rounded-[24px] p-6">
+      <h2 id="invite-h" className="flex items-center gap-2 text-[17px] font-semibold">
+        <Gift size={17} className="text-accent" aria-hidden /> Invite friends, get credits
+      </h2>
+      <p className="mt-2 text-[14px] text-secondary">
+        When a friend signs up with your link, you both get {bonus.referral} credits (for up to {bonus.referral_cap} friends).
+        {referral.joined > 0 && ` ${referral.joined} friend${referral.joined === 1 ? ' has' : 's have'} joined so far.`}
+      </p>
+      <div className="mt-3 flex items-center gap-2">
+        <code className="min-w-0 flex-1 truncate rounded-[10px] bg-well px-3 py-2 text-[13px] text-primary">{referral.link}</code>
+        <button type="button" onClick={() => copy(referral.link)} className="btn-outline h-9 shrink-0 px-3 !text-[13px]" aria-live="polite">
+          {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? 'Copied' : 'Copy link'}
+        </button>
+      </div>
     </section>
   );
 }

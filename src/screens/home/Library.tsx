@@ -67,7 +67,8 @@ export function Library({ shelf, onShelf, onStart }: { shelf: Shelf; onShelf: (s
       </h2>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div role="tablist" aria-label="Library" className="flex items-center gap-5">
-          {(Object.keys(SHELVES) as Shelf[]).map((s) => (
+          {/* Motion templates were an editor feature; with the editor gone only the styles shelf is shown. */}
+          {(['styles'] as Shelf[]).map((s) => (
             <button
               key={s}
               type="button"
@@ -184,7 +185,7 @@ export function Library({ shelf, onShelf, onStart }: { shelf: Shelf; onShelf: (s
               Show all {found.length}
             </button>
             <button type="button" onClick={onStart} className="btn-glass h-10 px-5 !text-[14px]">
-              Open the editor
+              Get started
             </button>
           </div>
         </div>
@@ -276,10 +277,10 @@ function StyleVideo({ style, loud, onSound }: { style: StyleCard; loud: boolean;
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(style.skill);
+      await navigator.clipboard.writeText(style.id);
     } catch {
       const t = document.createElement('textarea');
-      t.value = style.skill;
+      t.value = style.id;
       document.body.append(t);
       t.select();
       document.execCommand('copy');
@@ -311,10 +312,10 @@ function StyleVideo({ style, loud, onSound }: { style: StyleCard; loud: boolean;
         <button
           type="button"
           onClick={copy}
-          aria-label={`Copy the style name ${style.skill}`}
+          aria-label={`Copy the style name ${style.id}`}
           className="flex h-8 w-full items-center gap-2 rounded-full bg-white/[.05] pl-3 pr-1.5 text-left shadow-rim transition-colors hover:bg-white/[.09]"
         >
-          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/70">{style.skill}</span>
+          <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/70">{style.id}</span>
           <span className={cx('flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium', copied ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/[.1] text-primary')}>
             {copied ? <Check size={12} /> : <Copy size={12} />}
             {copied ? 'Copied' : 'Copy'}
@@ -379,7 +380,7 @@ function Zoom({ item, shelf, kind, onClose, onStart }: { item: Item; shelf: Shel
               Close
             </button>
             <button type="button" onClick={onStart} className="btn-primary h-9 px-4 !text-[13.5px]">
-              Use it in the editor
+              Get started
             </button>
           </div>
         </div>

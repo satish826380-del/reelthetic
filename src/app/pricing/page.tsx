@@ -78,11 +78,13 @@ export default function PricingPage() {
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="card-lift rounded-[24px] p-6">
             <h3 className="text-[17px] font-semibold">One style</h3>
+            <p className="mt-3 text-[28px] font-semibold leading-none">{inr(PRICING.unlock.single_inr)} <span className="text-[15px] font-normal text-secondary">once</span></p>
             <p className="mt-2 text-[14px] text-secondary">Unlock one premium style forever. Edits in it still use credits as normal.</p>
             <button type="button" disabled className="btn-outline mt-5 h-10 px-5 !text-[14px]">Coming soon</button>
           </div>
           <div className="card-lift rounded-[24px] p-6">
             <h3 className="text-[17px] font-semibold">All premium styles</h3>
+            <p className="mt-3 text-[28px] font-semibold leading-none">{inr(PRICING.unlock.bundle_inr)} <span className="text-[15px] font-normal text-secondary">once</span></p>
             <p className="mt-2 text-[14px] text-secondary">
               Unlock every premium style available today, forever. Basic styles are always free to use.
             </p>

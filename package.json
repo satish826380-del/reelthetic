@@ -10,7 +10,6 @@
     "build": "next build",
     "start": "next start --port 5173",
     "test": "node --experimental-strip-types --no-warnings --test \"tests/**/*.test.ts\"",
-    "worker": "node --experimental-strip-types --no-warnings --env-file-if-exists=.env --env-file-if-exists=.env.local worker/index.ts",
     "copy:supabase": "node --experimental-strip-types --no-warnings --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/copy-local-to-supabase.ts",
     "import:sfx": "node --experimental-strip-types --no-warnings --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/import-sfx.ts",
     "import:presets": "node --experimental-strip-types --no-warnings --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/import-presets.ts",

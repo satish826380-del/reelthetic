@@ -3,18 +3,18 @@
  * the style picked here and copied in one click.
  */
 import { motion } from 'framer-motion';
-import { Captions, Check, Copy, Download, MessageSquareText, Palette, Upload } from 'lucide-react';
+import { Check, Copy, Download, MessageSquareText, Palette, Plug, Upload } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { PLAYABLE_STYLES } from '../../data/styles';
 import { cx } from '../../lib/utils';
 import { RevealText } from './Reveal';
 
 const STEPS = [
-  { icon: Upload, title: 'Import your video', text: 'Sign in, open the editor and add one raw talking-head clip. It’s saved to your project.' },
-  { icon: Captions, title: 'Make captions', text: 'Press Text → Generate captions. Only the sound is sent to be transcribed.' },
+  { icon: Plug, title: 'Connect Claude', text: 'Sign up, then add the Reelthetic connector in Claude (Settings → Connectors). Your dashboard shows the address.' },
   { icon: Palette, title: 'Pick a style', text: 'Watch the styles above and press Copy on the one you like.' },
-  { icon: MessageSquareText, title: 'Ask Claude', text: 'In Claude, add the Reelthetic connector and send the message below.' },
-  { icon: Download, title: 'Fine-tune and export', text: 'Open the project, change any cut, word or sound, then press Export.' },
+  { icon: Upload, title: 'Attach your video', text: 'In a new Claude chat, attach one raw talking-head video of up to 3 minutes and send the message below.' },
+  { icon: MessageSquareText, title: 'Say yes to the cost', text: 'Claude tells you how many credits it takes and your balance, and waits for your yes.' },
+  { icon: Download, title: 'Get your reel', text: 'Claude sends the finished video in the chat. Changes to it are free for 48 hours.' },
 ];
 
 function Up({ delay = 0, className, children }: { delay?: number; className?: string; children: ReactNode }) {
@@ -29,7 +29,7 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
   const [styleId, setStyleId] = useState((PLAYABLE_STYLES.find((s) => s.id === 'r7-poster-behind-head') ?? PLAYABLE_STYLES[0]).id);
   const [copied, setCopied] = useState(false);
   const style = PLAYABLE_STYLES.find((s) => s.id === styleId) ?? PLAYABLE_STYLES[0];
-  const prompt = `Edit my latest Reelthetic project in ${style.skill}`;
+  const prompt = `Edit this video in Reelthetic style ${style.id}`;
 
   const copy = async () => {
     try {
@@ -74,7 +74,7 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
 
       <div className="card-lift mt-2 grid gap-5 rounded-[22px] p-5 md:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center">
         <div>
-          <p className="text-[13px] text-white/50">Step 4 · the message for Claude</p>
+          <p className="text-[13px] text-white/50">Step 3 · the message for Claude</p>
           <p className="mt-1.5 text-[19px] font-medium tracking-[-0.01em]">Pick a style, then copy</p>
           <div role="radiogroup" aria-label="Style for the message" className="mt-3 flex flex-wrap gap-1.5">
             {PLAYABLE_STYLES.map((s) => (
@@ -109,7 +109,7 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
             </button>
           </div>
           <p className="text-[13px] leading-relaxed text-white/50">
-            Video in the Claude chat instead? Attach it and send the same message. If Claude sends you a link, open it and pick the same video.
+            Send it with your video attached. If Claude sends you a link, open it and pick the same video, so it can hear the words.
           </p>
         </div>
       </div>

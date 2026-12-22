@@ -1,21 +1,18 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { FRAMES } from '../../components/ReelScreen';
-import { PLAYABLE_STYLES } from '../../data/styles';
-import { MOTION_STYLES } from '../../lib/motionStyles';
-import { START_FX } from '../../lib/startFx';
+import { PLAYABLE_STYLES, PRICING_FACTS, STYLE_CARDS } from '../../data/styles';
 import { cx } from '../../lib/utils';
 import { RevealText, Rise } from './Reveal';
 
 export type Jump = 'styles' | 'motion' | 'fine-tune';
 
-/** The numbers in the opening, each a real count from the editor, and where it leads on the page. */
+/** The numbers in the opening (from the style list and the credit rules), and where each leads on the page. */
 const STATS: { value: number; label: string; to?: Jump }[] = [
-  { value: PLAYABLE_STYLES.length, label: 'Styles', to: 'styles' },
-  { value: Object.keys(MOTION_STYLES).length, label: 'Motion templates', to: 'motion' },
-  { value: START_FX.length, label: 'Opening effects' },
-  { value: Object.keys(FRAMES).length, label: 'Formats' },
+  { value: STYLE_CARDS.length, label: 'Styles', to: 'styles' },
+  { value: PRICING_FACTS.freeCredits, label: 'Free credits a month' },
+  { value: PRICING_FACTS.secondsPerCredit, label: 'Seconds per credit' },
+  { value: PRICING_FACTS.maxMinutes, label: 'Minutes per video, at most' },
 ];
 
 /** The tiles around the wheel, starting at the top: the styles, five times round (20 tiles, as before). */
@@ -37,7 +34,7 @@ export function Hero({ onStart, onJump, second }: { onStart: () => void; onJump:
 
         <Rise delay={0.5} className="mt-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <ul
-            aria-label="What's in the editor"
+            aria-label="Reelthetic in numbers"
             className="grid w-full grid-cols-2 overflow-hidden rounded-[18px] bg-white/[.05] shadow-[inset_0_1px_0_rgba(255,255,255,.07),inset_0_0_0_1px_rgba(255,255,255,.05)] sm:grid-cols-4 lg:w-auto lg:min-w-[520px]"
           >
             {STATS.map((s, i) => {

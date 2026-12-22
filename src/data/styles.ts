@@ -4,7 +4,7 @@ export interface StyleCard {
   name: string;
   tag: string;
   blurb: string;
-  /** The Claude skill that edits in this style, for users to copy into a chat. */
+  /** The local Claude skill for this style (style-<id>). Users copy the id itself, which the connector knows. */
   skill: string;
   video: string | null;
   poster: string | null;
@@ -33,3 +33,9 @@ export const STYLE_CARDS: StyleCard[] = [
 
 /** Only the styles with an example edit to play. */
 export const PLAYABLE_STYLES = STYLE_CARDS.filter((s) => s.video);
+
+/**
+ * Credit facts for the home page, kept in step by hand with PRICING in server/credits.ts (the browser can't
+ * import server code).
+ */
+export const PRICING_FACTS = { freeCredits: 3, secondsPerCredit: 30, maxMinutes: 3 };

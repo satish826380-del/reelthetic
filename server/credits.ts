@@ -20,7 +20,18 @@ export const PRICING = {
     { id: 'pro', name: 'Pro', price_inr: 499, monthly_credits: 120 },
   ],
   topup: { price_inr: 99, credits: 15, valid_months: 12 },
+  // Premium styles: one style forever, or every style that is premium at the time of buying.
+  unlock: { single_inr: 99, bundle_inr: 199 },
+  // Bonus top-up credits (12 months): on sign-up, and for both people when a friend joins with a referral link.
+  // A referrer is rewarded for at most `referral_cap` friends.
+  bonus: { signup: 2, referral: 3, referral_cap: 10 },
 } as const;
+
+/**
+ * Feature flag for the sign-up and referral bonuses (migration 007). Off unless the Vercel environment variable
+ * BONUS_CREDITS_ENABLED is "true", and only together with CREDITS_ENABLED.
+ */
+export const bonusEnabled = () => creditsEnabled() && process.env.BONUS_CREDITS_ENABLED === 'true';
 
 export const MAX_SECONDS = 180;
 export const SECONDS_PER_CREDIT = 30;
@@ -183,4 +194,37 @@ export const pendingRefunds = () =>
 /** Says no to a refund request. The credits stay spent. */
 export async function denyRefund(editId: string): Promise<boolean> {
   return !!(await one(`UPDATE edits SET status = 'refund_denied' WHERE id = ? AND status = 'failed' RETURNING id`, editId));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The dashboard: recent edits and refund requests, sign-up and referral bonuses.
+
+/** Days after an edit during which its owner can ask for a refund from the dashboard. */
+export const REFUND_DAYS = 7;
+
+/** The user's newest edits, for the dashboard. */
+export const recentEdits = (userId: string, limit = 20) =>
+  all<Pick<EditRow, 'id' | 'style_id' | 'video_name' | 'duration_s' | 'credits' | 'status' | 'refund_requested_at' | 'created_at'>>(
+    `SELECT id, style_id, video_name, duration_s, credits, status, refund_requested_at, created_at
+     FROM edits WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`,
+    userId, Math.min(Math.max(limit, 1), 100),
+  );
+
+/** Has this account claimed its sign-up bonus? */
+export async function bonusClaimed(userId: string): Promise<boolean> {
+  return !!(await one('SELECT 1 FROM signup_bonuses WHERE user_id = ?', userId));
+}
+
+/** Gives the sign-up bonus once (and referral credits when `ref` is a friend's code). See migration 007. */
+export const claimSignupBonus = (userId: string, ref: string | null) =>
+  call<{ ok: boolean; welcome?: number; referral?: number; error?: string }>(
+    'SELECT claim_signup_bonus(?, ?, ?, ?, ?) AS r',
+    userId, ref, PRICING.bonus.signup, PRICING.bonus.referral, PRICING.bonus.referral_cap,
+  );
+
+/** The user's referral code (made on first use) and how many friends joined with it. */
+export async function referralInfo(userId: string) {
+  const code = (await one<{ c: string }>('SELECT referral_code(?) AS c', userId))!.c;
+  const joined = (await one<{ n: number }>('SELECT count(*)::int AS n FROM signup_bonuses WHERE referred_by = ?', userId))!.n;
+  return { code, joined };
 }

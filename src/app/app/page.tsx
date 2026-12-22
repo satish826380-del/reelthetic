@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { ClientPage } from '../ClientPage';
 
-export const metadata: Metadata = { title: 'Reelthetic editor' };
+export const metadata: Metadata = { title: 'Reelthetic dashboard', robots: { index: false } };
 
-export default function EditorPage() {
-  return <ClientPage route="app" dashboard={process.env.NEW_DASHBOARD === 'true'} />;
+/** The signed-in dashboard: credits, edits, styles and how to edit with Claude. */
+export default function DashboardPage() {
+  return <ClientPage route="app" />;
 }
