@@ -12,7 +12,7 @@
  *   topup           { email, note? }                   the Rs 99 top-up: 15 credits for 12 months
  *   set_plan        { email, plan }                    "free", "creator" or "pro"; starts a new billing cycle now
  *   unlock_style    { email, style_id, note? }         one premium style, forever
- *   unlock_bundle   { email, note? }                   every style that is premium right now, forever
+ *   unlock_bundle   { email, note? }                   every premium style forever, those added later too
  *   set_style_level { style_id, level }                "basic" or "premium"
  *   list_users      { query?, limit? }                 users (newest first), with plan, balance, edits and unlocks
  *   list_styles     {}                                 every style with its level (basic or premium)

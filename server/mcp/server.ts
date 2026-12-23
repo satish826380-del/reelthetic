@@ -12,7 +12,7 @@ import { limit, limitHere } from '../ratelimit.ts';
 import { listSfx } from '../sfx.ts';
 import { compactPreset, getStyle, listStyles, styleExists } from '../styles.ts';
 import {
-  creditsEnabled, creditsFor, creditStatus, MAX_SECONDS, ownEdit, planHasEveryStyle, requestRefund, spendCredits, styleAccess, styleAllowed, unlockedStyles,
+  creditsEnabled, creditsFor, creditStatus, MAX_SECONDS, ownEdit, hasEveryStyle, requestRefund, spendCredits, styleAccess, styleAllowed, unlockedStyles,
 } from '../credits.ts';
 
 export interface McpContext {
@@ -95,11 +95,11 @@ export function buildServer(ctx: McpContext) {
 
     server.registerTool('get_credits', {
       title: 'Get credits',
-      description: "The user's plan, credit balance (total, monthly credits left, which reset on cycle_end, and top-up credits left), whether the plan includes every style (every_style_included), and the premium styles they unlocked for good. 1 credit = up to 30 s of video, rounded up; at most 3 minutes (6 credits).",
+      description: "The user's plan, credit balance (total, monthly credits left, which reset on cycle_end, and top-up credits left), whether they may use every style, through their plan or a one-time purchase (every_style_included), and the premium styles they unlocked for good. 1 credit = up to 30 s of video, rounded up; at most 3 minutes (6 credits).",
       annotations: ro,
     }, guard('get_credits', async () => {
-      const [st, unlocked] = await Promise.all([creditStatus(user.id), unlockedStyles(user.id)]);
-      return text({ ...st, every_style_included: planHasEveryStyle(st.plan), unlocked_styles: unlocked, seconds_per_credit: 30, max_seconds: MAX_SECONDS, pricing_url: pricingUrl });
+      const [st, unlocked, every] = await Promise.all([creditStatus(user.id), unlockedStyles(user.id), hasEveryStyle(user.id)]);
+      return text({ ...st, every_style_included: every, unlocked_styles: unlocked, seconds_per_credit: 30, max_seconds: MAX_SECONDS, pricing_url: pricingUrl });
     }));
 
     server.registerTool('start_edit', {

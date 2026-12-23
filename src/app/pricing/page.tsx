@@ -122,7 +122,7 @@ export default function PricingPage() {
             <div className="flex flex-col rounded-[26px] bg-[linear-gradient(165deg,#FFE08A_0%,#F5C451_45%,#D9962B_100%)] p-5 text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_24px_60px_-28px_rgba(245,180,60,.7)] sm:p-6">
               <h3 className="text-[17px] font-semibold">All Premium styles</h3>
               <Price amount={inr(unlock.bundle_inr)} per="once" soft="text-ink/80" />
-              <Ticks tick="bg-ink/15 text-ink">{['Every Premium style available today', 'Yours forever']}</Ticks>
+              <Ticks tick="bg-ink/15 text-ink">{['Every Premium style, now and in the future', 'Yours forever']}</Ticks>
               <Soon className="bg-ink text-white">Coming soon</Soon>
             </div>
           </div>

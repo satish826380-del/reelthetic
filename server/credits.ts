@@ -21,8 +21,8 @@ export const PRICING = {
     { id: 'pro', name: 'Pro', price_inr: 499, monthly_credits: 120, every_style: true },
   ],
   topup: { price_inr: 99, credits: 15, valid_months: 12 },
-  // Premium styles: one style forever, or every style that is premium at the time of buying.
-  unlock: { single_inr: 99, bundle_inr: 199 },
+  // Premium styles: one style forever, or every one forever, including those added later.
+  unlock: { single_inr: 199, bundle_inr: 1999 },
   // Bonus top-up credits (12 months): on sign-up, and for both people when a friend joins with a referral link.
   // A referrer is rewarded for at most `referral_cap` friends.
   bonus: { signup: 2, referral: 3, referral_cap: 10 },
@@ -124,7 +124,7 @@ export async function requestRefund(userId: string, editId: string, reason: stri
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Style access: basic styles are for everyone. Premium ones need a plan that includes every style, or an unlock
+// Style access: basic styles are for everyone. Premium ones need a plan that includes every style, the bundle, or an unlock
 // (see migrations/006_style_access.sql), which stays when the plan ends.
 
 export type StyleLevel = 'basic' | 'premium';
@@ -134,9 +134,18 @@ export type StyleAccess = 'basic' | 'unlocked' | 'premium';
 /** Does this plan include every style, Premium ones too? */
 export const planHasEveryStyle = (plan: string | undefined) => PRICING.plans.some((p) => p.id === plan && p.every_style);
 
-/** Does the plan this user is on include every style? An account without a credits row yet is on the free plan. */
-const hasEveryStyle = async (userId: string) =>
-  planHasEveryStyle((await one<{ plan: string }>('SELECT plan FROM credit_accounts WHERE user_id = ?', userId))?.plan);
+/**
+ * May this user use every style, those added later too? Through their plan, or through the bundle: one unlock with
+ * source 'bundle' stands for all of them. An account without a credits row yet is on the free plan.
+ */
+export async function hasEveryStyle(userId: string): Promise<boolean> {
+  // Two plain queries on purpose: asked as one, about 1 in 25 answers never came back through Supabase's pooler.
+  const [account, bundle] = await Promise.all([
+    one<{ plan: string }>('SELECT plan FROM credit_accounts WHERE user_id = ?', userId),
+    one<{ ok: boolean }>("SELECT EXISTS (SELECT 1 FROM style_unlocks WHERE user_id = ? AND source = 'bundle') AS ok", userId),
+  ]);
+  return bundle!.ok || planHasEveryStyle(account?.plan);
+}
 
 /** May this user edit in this style? */
 export async function styleAllowed(userId: string, styleId: string): Promise<boolean> {
@@ -181,12 +190,15 @@ export async function unlockStyle(userId: string, styleId: string, source: 'sing
   );
 }
 
-/** The bundle: unlocks every style that is premium right now (one row each). Returns the styles it added. */
+/**
+ * The bundle: every premium style forever, those added later too (see hasEveryStyle). Writes one row for each style
+ * that is premium now; ones the user already had become part of the bundle. Returns the styles it changed.
+ */
 export async function unlockBundle(userId: string, note = ''): Promise<string[]> {
   return (await all<{ style_id: string }>(
     `INSERT INTO style_unlocks (user_id, style_id, source, note)
      SELECT ?, style_id, 'bundle', ? FROM style_access WHERE level = 'premium'
-     ON CONFLICT (user_id, style_id) DO NOTHING
+     ON CONFLICT (user_id, style_id) DO UPDATE SET source = 'bundle' WHERE style_unlocks.source <> 'bundle'
      RETURNING style_id`,
     userId, note,
   )).map((r) => r.style_id);
