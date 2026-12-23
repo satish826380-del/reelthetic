@@ -1,6 +1,6 @@
 {
  "preset_id": "r2-agency-raw-vs-final",
- "version": 3,
+ "version": 4,
  "style_name": "r2 raw-vs-final agency",
  "style_instructions": "Full-screen 9:16 talking head, fast cuts (~0.8 s shots) with small punch-ins on emphasis words. Two-line stacked uppercase captions at mid-chest: line 1 small white heavy wide font building word by word, line 2 larger accent word(s) with vertical gradient, glow and drop shadow, popping in with a slight overshoot. Accent colour carries meaning: gold/yellow for the main idea, green for good/positive, red for bad/negative. Dark rounded UI cards (checklists, pills with red x or green check, stat card with counter and green area chart, white phone notification) slide/pop in under the captions. Once per video the whole frame shrinks into a phone mockup on a dark blurred backdrop. Zoom-blur and white-flash transitions on section changes. Punchy, slightly contrasty cool-neutral grade with boosted saturation. Dense UI SFX (clicks, pops, whooshes, risers, impacts). Voice-first mix around -14.5 LUFS.",
  "references_used": [
@@ -31,7 +31,7 @@
    0.835
   ],
   "median_shot_s": 0.835,
-  "jump_cuts": "remove pauses >0.2 s and breaths; cut on sentence and clause ends; keep 40-60 ms lead before first syllable"
+  "jump_cuts": "keep the quick feel, but always leave a short natural pause: about 0.3 s between sentences and 0.15 s between clauses. Only trim what is longer than that; never cut a pause out completely and never speed up the voice; cut on sentence and clause ends; keep 40-60 ms lead before first syllable"
  },
  "punch_ins": {
   "base_scale": 1.0,

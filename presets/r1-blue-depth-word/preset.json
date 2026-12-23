@@ -1,6 +1,6 @@
 {
  "preset_id": "r1-blue-depth-word",
- "version": 3,
+ "version": 4,
  "style_name": "r1 - blue depth-word showcase",
  "style_instructions": "Clean full-screen 9:16. One big lowercase blue-gradient keyword per phrase sits behind the speaker's head (person cut out in front of it), with thin white lead/tail words at its corners. Frosted dark glass UI cards with a blue check pill rise in front at waist height; rounded photo cards rise behind the speaker; a blue glowing arc draws around the body on a key line. Punch-in jump cuts at every breath, whip-blur or white-flash transitions between sentences. Cool, darker, low-saturation grade with teal shadows and a vignette. No standard bottom captions. Whoosh on every word entry, UI clicks and pops on cards, shutter on photos, impact under the flash.",
  "references_used": [
@@ -36,7 +36,7 @@
     47.7
    ]
   },
-  "jump_cuts": "cut every breath/pause; trim silences to about 0.1 s each side; every sub-phrase alternates framing (wide / punch-in)",
+  "jump_cuts": "keep the quick feel, but always leave a short natural pause: about 0.3 s between sentences and 0.15 s between clauses. Only trim what is longer than that; never cut a pause out completely and never speed up the voice; every sub-phrase alternates framing (wide / punch-in)",
   "keyword_phrase_len_s": [
    1.0,
    3.0

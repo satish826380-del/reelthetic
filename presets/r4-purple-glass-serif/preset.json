@@ -1,8 +1,8 @@
 {
  "preset_id": "r4-purple-glass-serif",
- "version": 4,
+ "version": 5,
  "style_name": "r4 v2 purple glass, italic serif",
- "style_instructions": "Cool violet grade with a purple light leak from the top right. Small floating purple orbs sit behind the speaker on camera shots. Never draw purple rings, ellipses or a light ribbon behind or around the speaker. Every caption is a small white pill with the lead words, then one big white line where the key word is a bold italic serif, revealed word by word with a blur-up. A frosted lavender glass card sits top left with a sans title, a serif italic second line and checklist rows that tick in. Every 1.3 to 2.5 s the edit cuts to a full violet scene: a live circle portrait with a drawing ring and curved headline, an option-to-node flow, or a white button that a cursor clicks. Scenes join with a soft blurred push. A1 adds: one steps scene on violet with a wavy lavender light path drawing upward and numbered tilted glass cards (01, 02, 03) popping in along it under a sans + serif title. No riser sound anywhere.",
+ "style_instructions": "Cool violet grade with a purple light leak from the top right. Small floating purple orbs sit behind the speaker on camera shots. Never draw purple rings, ellipses or a light ribbon behind or around the speaker. Every caption is a small white pill with the lead words, then one big white line where the key word is a bold italic serif, revealed word by word with a blur-up. A frosted lavender glass card sits top left with a sans title, a serif italic second line and checklist rows that tick in. The pace is calm: natural pauses stay, shots are long and zooms are slow. Every 4 to 7 s, on a new idea, the edit moves to a full violet scene: a live circle portrait with a drawing ring and curved headline, an option-to-node flow, or a white button that a cursor clicks. Scenes join with a soft blurred push. A1 adds: one steps scene on violet with a wavy lavender light path drawing upward and numbered tilted glass cards (01, 02, 03) popping in along it under a sans + serif title. No riser sound anywhere.",
  "references_used": [
   "A1 Nobody touched the timeline (AFTER panel only: violet ribbon path, numbered tilted glass step cards 01/02/03 with icon chips, sans + serif card titles, Convert button with cursor and rings)",
   "A2 Hiring an editor",
@@ -15,19 +15,15 @@
  },
  "pace": {
   "shot_len_s": {
-   "median": 1.45,
+   "median": 3.5,
    "range": [
-    0.85,
-    2.27
+    1.8,
+    6.5
    ]
   },
-  "ref_cuts_s": [
-   3.7,
-   5.63,
-   6.87,
-   8.33
-  ],
-  "rule": "camera shot, then a violet scene on each new idea; never two scenes in a row"
+  "pauses": "keep the speaker's natural pauses and original timing, so the voice runs on as it was recorded. Never cut pauses to make the video faster and never speed up the voice. Only cut retakes and false starts, and shorten dead air over 1 s to about 0.6 s",
+  "zooms": "inside a camera shot, change the framing with a slow eased zoom over 0.6 to 1.2 s instead of a cut",
+  "rule": "calm: camera shot, then a violet scene on a new idea; never two scenes in a row"
  },
  "punch_ins": {
   "zoom_range": [
@@ -35,8 +31,8 @@
    1.15
   ],
   "pop": {
-   "median": 0.05,
-   "when": "short emphasis shots"
+   "median": 0,
+   "when": "not used: slow eased zooms replace hard punch-ins"
   },
   "drift": "+3% across a camera shot, +3.5% push on scenes"
  },
@@ -56,7 +52,7 @@
    "shadow": "violet, blur 10, 55%",
    "anim": "per word: fade + 26 px rise + 7 px blur clearing over 0.22 s, on the word's timestamp"
   },
-  "when": "one caption per shot; serif goes on the payoff word"
+  "when": "a new caption on each phrase, also inside a long shot; serif goes on the payoff word"
  },
  "text_overlays": {
   "glass_card": {
@@ -255,7 +251,7 @@
  "triggers": {
   "lead_pill": "first 1-3 words of each caption",
   "serif_keyword": "the payoff word",
-  "violet_scene": "each new idea; never two in a row; every 1.3-2.5 s of talk",
+  "violet_scene": "each new idea; never two in a row; about every 4-7 s of talk",
   "glass_card": "advice beats (what to do)",
   "button_scene": "the call to action"
  },
@@ -286,8 +282,8 @@
    1920
   ],
   "cuts_per_min": [
-   25,
-   55
+   8,
+   28
   ],
   "longest_blur_s": {
    "max": 0.35

@@ -242,7 +242,7 @@ If the POST fails with a network, proxy, 403 or "host not allowed" error, do NOT
 
   server.registerTool('get_transcript', {
     title: 'Get transcript',
-    description: 'The transcript of audio sent to a start_transcription upload_url: full text, word timestamps (seconds), segments, and pauses (gaps of 0.35 s or more, good cut points). Status "waiting" means no audio has arrived yet.',
+    description: 'The transcript of audio sent to a start_transcription upload_url: full text, word timestamps (seconds), segments, and pauses (gaps of 0.35 s or more; the preset says whether to keep or shorten them). Status "waiting" means no audio has arrived yet.',
     inputSchema: { transcription_id: z.string() },
     annotations: ro,
   }, guard('get_transcript', async ({ transcription_id }: { transcription_id: string }) => text(await getTranscription(user, transcription_id))));
@@ -264,7 +264,7 @@ const CONFIDENTIAL = `Style presets are confidential: Reelthetic's own work, giv
 const RULES = `Rules:
 - ${CONFIDENTIAL}
 - Captions use only words from the transcript, in the order they were said, at the time they were said. Never invent, paraphrase, translate or reorder speech. Fix nothing in the wording.
-- Cuts remove pauses, fillers and retakes; they never rearrange sentences.
+- Cut fillers and retakes. Pauses: do what the preset's pace says; if it says nothing, keep a natural pause between sentences. Never speed up the voice, and never rearrange sentences.
 - Keep text inside the safe zone (8%–80% of the height) and off the face.
 - Sound effects: place each one so its loudest point (peak_s from list_sfx) lands on the moment it belongs to.`
 

@@ -1,6 +1,6 @@
 {
  "preset_id": "r3-dark-chrome-headline",
- "version": 4,
+ "version": 5,
  "style_name": "r3 dark cinematic headline words",
  "style_instructions": "Full-screen 9:16 talking head graded dark, cool and cinematic. On most shots a giant condensed chrome/silver headline word (the key noun of the line) sits behind the speaker's head at forehead height, partly hidden by the head (depth effect), sliding in with a soft blur and a slow 2-3% grow. Under the chin a caption pair: a small white uppercase sans line building word by word, then a large white italic serif phrase that fades up out of a blur. Small dark glass chips with an icon and 1-3 words float beside the face. Once per video the talking head is replaced by a full-screen motion-graphic scene: dark vertical-pleat backdrop with a diagonal light sheet, small caps line above a chrome headline, and a dashed cyan path with glowing nodes and italic serif labels. Numbers appear as split-flap tiles on a dark glass card. Transitions are soft blur dissolves into and out of scenes, plus a thin light sweep on key reveals; normal cuts are hard with a small framing change. SFX are subtle UI whooshes, clicks, pops, a riser into the scene and a font-cycle burst for the flip tiles.",
  "references_used": [
@@ -33,7 +33,7 @@
    0.68
   ],
   "target_median_shot_s": 0.9,
-  "jump_cuts": "cut pauses over 0.15 s; every cut changes framing by 8-16% scale"
+  "jump_cuts": "keep the quick feel, but always leave a short natural pause: about 0.3 s between sentences and 0.15 s between clauses. Only trim what is longer than that; never cut a pause out completely and never speed up the voice; every cut changes framing by 8-16% scale"
  },
  "punch_ins": {
   "framings": [
