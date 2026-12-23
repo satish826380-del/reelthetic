@@ -3,6 +3,7 @@
 import { MotionConfig } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
+import { forgetNext, waitingNext } from './lib/next';
 import { rememberReferral } from './lib/referral';
 import { go, useRouterBridge, type Route } from './lib/router';
 import { startSession, useSession } from './store/session';
@@ -17,6 +18,7 @@ export default function Root({ route }: { route: Route }) {
   useRouterBridge();
   const user = useSession((s) => s.user);
   const ready = useSession((s) => s.ready);
+  const confirmed = useSession((s) => s.confirmed);
   const signedIn = user !== null;
 
   useEffect(() => startSession(), []);
@@ -33,8 +35,15 @@ export default function Root({ route }: { route: Route }) {
   useEffect(() => {
     if (!ready) return;
     if (route === 'app' && !signedIn) go('signin', true);
-    if ((route === 'signin' || route === 'signup') && signedIn) go('app', true);
-  }, [route, ready, signedIn]);
+    if ((route === 'signin' || route === 'signup') && signedIn) {
+      const next = waitingNext();
+      if (!next) return go('app', true);
+      // Back to connecting Claude. The server decides there, so wait until the session is certain.
+      if (!confirmed) return;
+      forgetNext();
+      window.location.replace(next);
+    }
+  }, [route, ready, signedIn, confirmed]);
 
   if (route === 'app') return signedIn ? <Dashboard /> : null;
 

@@ -4,6 +4,7 @@
  * filters on that row's id.
  */
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
+import type { User as AuthUser } from '@supabase/supabase-js';
 import { creditsEnabled } from './credits.ts';
 import { exec, newId, one } from './db/index.ts';
 
@@ -58,6 +59,32 @@ async function accountFor(authId: string, email: string, name: string): Promise<
   throw new HttpError(403, 'The account with this email belongs to a different sign-in.');
 }
 
+export const USE_GOOGLE = 'This account signs in with Google. Choose “Continue with Google”.';
+
+/** Was this session made with a password? The token's `amr` lists how. Only read it from a token Supabase accepted. */
+export function madeWithPassword(accessToken: string): boolean {
+  try {
+    const { amr } = JSON.parse(Buffer.from(accessToken.split('.')[1], 'base64url').toString('utf8')) as { amr?: (string | { method?: string })[] };
+    return !!amr?.some((m) => (typeof m === 'string' ? m : m.method) === 'password');
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Sign-ups don't prove the email address, so someone could make an account with another person's address and wait.
+ * When the real owner then comes in through Google, Supabase joins the two. From that moment only Google opens the
+ * account, and whatever was connected to it before is cut off.
+ */
+async function ownedThroughGoogle(user: AuthUser, account: User, accessToken: string) {
+  const google = user.identities?.find((i) => i.provider === 'google');
+  if (!google || !user.identities!.some((i) => i.provider === 'email')) return;
+  if (madeWithPassword(accessToken)) throw new HttpError(403, USE_GOOGLE);
+  if (google.created_at) {
+    await exec('UPDATE oauth_tokens SET revoked = 1 WHERE user_id = ? AND revoked = 0 AND created_at < ?', account.id, new Date(google.created_at).toISOString());
+  }
+}
+
 /** The signed-in user, or null. Supabase checks the session token, so a forged cookie gets nowhere. */
 export async function currentUser(request: Request): Promise<User | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -69,7 +96,10 @@ export async function currentUser(request: Request): Promise<User | null> {
   const client = createServerClient(url, key, { cookies: { getAll: () => cookies, setAll: () => {} } });
   const { data, error } = await client.auth.getUser();
   if (error || !data.user?.email) return null;
-  return accountFor(data.user.id, data.user.email, String(data.user.user_metadata?.name ?? '').trim().slice(0, 80));
+  const account = await accountFor(data.user.id, data.user.email, String(data.user.user_metadata?.name ?? '').trim().slice(0, 80));
+  const { data: { session } } = await client.auth.getSession();
+  await ownedThroughGoogle(data.user, account, session?.access_token ?? '');
+  return account;
 }
 
 export async function requireUser(request: Request): Promise<User> {

@@ -68,7 +68,12 @@ interface Account {
 
 /** Low priority: browsers hold video downloads back while more important requests are running, and the reels come first. */
 const getJson = (url: string) =>
-  fetch(url, { credentials: 'include', priority: 'low' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? 'Sign in again.' : 'Could not load your account.'))));
+  fetch(url, { credentials: 'include', priority: 'low' }).then(async (r) => {
+    if (r.ok) return r.json();
+    // 403 explains itself: this account signs in another way.
+    const reason = r.status === 403 ? ((await r.json().catch(() => null)) as { error?: string } | null)?.error : null;
+    throw new Error(reason ?? (r.status === 401 ? 'Sign in again.' : 'Could not load your account.'));
+  });
 
 /**
  * The site's own styles, shown at once so the reels never wait for the server. /api/styles then adds the
@@ -133,7 +138,7 @@ export default function Dashboard() {
             <h1 className="break-words text-[28px] font-semibold leading-tight tracking-tight md:text-[34px]">Hi {user?.name ?? 'there'}</h1>
             {/* One line kept free from the start, so the styles below don't jump when the account loads. */}
             <p className="mt-1 min-h-[20px] text-[14px] leading-snug text-secondary">
-              {account && (account.credits ? `${account.balance} credit${account.balance === 1 ? '' : 's'} left` : 'Credits are coming soon. Until then, editing is free.')}
+              {account?.credits && `${account.balance} credit${account.balance === 1 ? '' : 's'} left`}
             </p>
           </div>
           <ConnectGuide url={account?.mcp_url} />

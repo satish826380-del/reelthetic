@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import type { User as AuthUser } from '@supabase/supabase-js';
+import { keepNext } from '../lib/next';
 
 /**
- * Who is signed in, through Supabase Auth (email and password). The session itself lives in Supabase's
+ * Who is signed in, through Supabase Auth (Google, or email and password). The session itself lives in Supabase's
  * cookies, which the server reads (server/auth.ts). A copy of the name and email in localStorage lets
  * the page know someone is signed in before Supabase answers.
  *
@@ -62,6 +63,10 @@ interface SessionState {
   user: User | null;
   /** False until this browser has been asked who is signed in. */
   ready: boolean;
+  /** True once Supabase itself has answered, so `user` is no longer only the local copy. */
+  confirmed: boolean;
+  /** Leaves for Google's sign-in, which comes back to /signin. Resolves only if it can't: to an error to show. */
+  signInWithGoogle: () => Promise<string | null>;
   /** Resolves to an error message to show, or null when signed in (or, for sign-up, waiting on email confirmation: see `confirm`). */
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (name: string, email: string, password: string) => Promise<{ error: string | null; confirm: boolean }>;
@@ -71,6 +76,23 @@ interface SessionState {
 export const useSession = create<SessionState>()(() => ({
   user: null,
   ready: false,
+  confirmed: false,
+  signInWithGoogle: async () => {
+    try {
+      const { supabase, SIGN_IN_MISSING } = await auth();
+      const sb = supabase();
+      if (!sb) return SIGN_IN_MISSING;
+      keepNext();
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        // Always lets people pick: many have a work and a private account in one browser.
+        options: { redirectTo: `${location.origin}/signin`, queryParams: { prompt: 'select_account' } },
+      });
+      return error ? 'Couldn’t open Google sign-in. Try again in a moment.' : null;
+    } catch {
+      return 'Couldn’t reach Google sign-in. Check your connection and try again.';
+    }
+  },
   signIn: async (email, password) => (await ask('signin', { email, password })).error,
   signUp: (name, email, password) => ask('signup', { name, email, password }),
   signOut: async () => {
@@ -91,7 +113,14 @@ export function startSession() {
   void auth().then(({ supabase }) => {
     const sb = supabase();
     // Without Supabase nobody can be signed in, whatever an old copy in localStorage says.
-    if (!sb) return remember(null);
-    sb.auth.onAuthStateChange((_event, session) => remember(toUser(session?.user)));
+    if (!sb) {
+      remember(null);
+      return useSession.setState({ confirmed: true });
+    }
+    // Coming back from Google, the first answer waits until the code in the address has become a session.
+    sb.auth.onAuthStateChange((_event, session) => {
+      remember(toUser(session?.user));
+      useSession.setState({ confirmed: true });
+    });
   }, () => {});
 }

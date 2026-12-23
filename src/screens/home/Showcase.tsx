@@ -246,13 +246,7 @@ export function Looks() {
         {STYLE_CARDS.map((s, i) => (
           <Up as="li" key={s.id} delay={i * 0.05} className="card-lift flex flex-col overflow-hidden rounded-[24px]">
               <div className="relative aspect-[9/14] overflow-hidden bg-black">
-                {s.video ? (
-                  <Clip src={s.video} poster={s.poster} />
-                ) : (
-                  <div className="grid size-full place-items-center bg-[radial-gradient(90%_70%_at_50%_30%,#1D4DFF55,#0B0C12)] p-4 text-center">
-                    <span className="text-[13px] text-white/60">Example edit coming soon</span>
-                  </div>
-                )}
+                <Clip src={s.video} poster={s.poster} />
               </div>
               <div className="p-4">
                 <h3 className="text-[16px] font-medium">{s.name}</h3>

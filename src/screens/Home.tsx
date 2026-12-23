@@ -197,6 +197,9 @@ export function Home() {
                     <Link href={href('signup')} className="tap inline-flex items-center text-white/85 hover:text-white">Sign up</Link>
                   </>
                 )}
+                <Link href="/pricing" className="tap inline-flex items-center text-white/85 hover:text-white">Pricing</Link>
+                <Link href="/privacy" className="tap inline-flex items-center text-white/85 hover:text-white">Privacy</Link>
+                <Link href="/terms" className="tap inline-flex items-center text-white/85 hover:text-white">Terms</Link>
               </FooterCol>
             </nav>
             <div className="mt-auto grid gap-2 sm:grid-cols-2">

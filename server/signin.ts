@@ -3,7 +3,7 @@
  * itself). Supabase still checks the password and makes the session; the browser stores it (src/store/session.ts).
  */
 import { createClient, type AuthError, type Session } from '@supabase/supabase-js';
-import { HttpError } from './auth.ts';
+import { HttpError, USE_GOOGLE } from './auth.ts';
 import { clientIp, limit } from './ratelimit.ts';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -67,8 +67,13 @@ export async function signIn(request: Request, b: Record<string, unknown>) {
   await limit(`signin:${ip}`, 40, 10 * MINUTE);
   await limit(`signin:${email}`, 60, HOUR);
   if (password.length > 1000) throw new HttpError(401, 'That email and password don’t match an account.');
-  const { data, error } = await client().auth.signInWithPassword({ email, password });
+  const sb = client();
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw explain(error);
+  if (data.user.identities?.some((i) => i.provider === 'google')) {
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    throw new HttpError(403, USE_GOOGLE);
+  }
   return tokens(data.session);
 }
 

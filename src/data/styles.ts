@@ -6,18 +6,18 @@ export interface StyleCard {
   blurb: string;
   /** The local Claude skill for this style (style-<id>). Users copy the id itself, which the connector knows. */
   skill: string;
-  video: string | null;
-  poster: string | null;
+  video: string;
+  poster: string;
 }
 
-const card = (id: string, name: string, tag: string, blurb: string, hasVideo = true): StyleCard => ({
+const card = (id: string, name: string, tag: string, blurb: string): StyleCard => ({
   id,
   name,
   tag,
   blurb,
   skill: `style-${id}`,
-  video: hasVideo ? `/styles/${id}.mp4` : null,
-  poster: hasVideo ? `/styles/${id}.jpg` : null,
+  video: `/styles/${id}.mp4`,
+  poster: `/styles/${id}.jpg`,
 });
 
 // The newest styles (r6, r7) come first: this order is the order on the home page and the dashboard.
@@ -31,8 +31,8 @@ export const STYLE_CARDS: StyleCard[] = [
   card('r5-3d-cyan-glow', '3D glow', 'Motivation · habits', 'Real 3D objects spring in around you on the key words, cyan-glow chest captions, full-screen 3D scenes with gradient titles and a cool, dark grade.'),
 ];
 
-/** Only the styles with an example edit to play. */
-export const PLAYABLE_STYLES = STYLE_CARDS.filter((s) => s.video);
+/** Every style has an example edit to play. */
+export const PLAYABLE_STYLES = STYLE_CARDS;
 
 /**
  * Credit facts for the home page, kept in step by hand with PRICING in server/credits.ts (the browser can't

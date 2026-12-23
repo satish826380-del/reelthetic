@@ -29,8 +29,13 @@ const OPENING: Record<Mode, { scene: SceneId; say: string }> = {
 
 export function Auth({ mode }: { mode: Mode }) {
   const signup = mode === 'signup';
-  const { signIn, signUp } = useSession.getState();
+  const { signIn, signUp, signInWithGoogle } = useSession.getState();
+  const confirmed = useSession((s) => s.confirmed);
+  const user = useSession((s) => s.user);
   const [busy, setBusy] = useState(false);
+  /** Leaving for Google, or just back from it while the session is being made. */
+  const [google, setGoogle] = useState(false);
+  const cameBack = useRef(false);
   /** A reply from Supabase: an error, or the note that a confirmation email is on its way. */
   const [notice, setNotice] = useState<{ error: boolean; text: string } | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -42,6 +47,39 @@ export function Auth({ mode }: { mode: Mode }) {
     setErrors({});
     setField(null);
   }, [mode]);
+
+  // Back from Google: ?code=… when it worked, ?error=… when it was cancelled or refused.
+  useEffect(() => {
+    const back = new URLSearchParams(window.location.search);
+    if (back.has('error')) {
+      setNotice({ error: true, text: back.get('error') === 'access_denied' ? 'Google sign-in was cancelled. You can try again.' : 'Google sign-in didn’t work. Try again in a moment.' });
+      for (const k of ['error', 'error_code', 'error_description']) back.delete(k);
+      const rest = back.toString();
+      window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : ''));
+    } else if (back.has('code')) {
+      cameBack.current = true;
+      setGoogle(true);
+    }
+    // The browser's Back button can bring this page back as it was left, still waiting for Google.
+    const shown = (e: PageTransitionEvent) => e.persisted && setGoogle(false);
+    addEventListener('pageshow', shown);
+    return () => removeEventListener('pageshow', shown);
+  }, []);
+  useEffect(() => {
+    if (!confirmed || !cameBack.current || user) return;
+    cameBack.current = false;
+    setGoogle(false);
+    setNotice({ error: true, text: 'Google sign-in didn’t finish. Try again.' });
+  }, [confirmed, user]);
+
+  const withGoogle = async () => {
+    setGoogle(true);
+    setNotice(null);
+    const error = await signInWithGoogle();
+    if (!error) return; // On the way to Google.
+    setGoogle(false);
+    setNotice({ error: true, text: error });
+  };
 
   const reel = field ? REEL[field] : OPENING[mode];
   const say = field === 'name' && name.trim() ? `Nice to meet you, ${name.trim().split(/\s+/)[0]}` : reel.say;
@@ -78,10 +116,8 @@ export function Auth({ mode }: { mode: Mode }) {
       error = await signIn(email, password);
     }
     setBusy(false);
-    if (error) return setNotice({ error: true, text: error });
-    // Signing in to connect Claude: go back to the consent page (only ever a path on this site).
-    const next = new URLSearchParams(window.location.search).get('next');
-    if (next?.startsWith('/oauth/')) window.location.replace(next);
+    // Signed in: Root.tsx moves on, to the dashboard or back to connecting Claude.
+    if (error) setNotice({ error: true, text: error });
   };
 
   const clear = (key: keyof Errors) => () => errors[key] && setErrors({ ...errors, [key]: undefined });
@@ -99,6 +135,19 @@ export function Auth({ mode }: { mode: Mode }) {
             <RevealText key={mode} text={signup ? 'Make your first reel' : 'Welcome back'} />
           </h1>
 
+          <button
+            type="button"
+            onClick={withGoogle}
+            disabled={google || busy}
+            aria-busy={google}
+            className="btn mt-8 h-[52px] w-full gap-3 bg-white !text-[16px] text-[#1F1F1F] hover:bg-white/90 disabled:opacity-70"
+          >
+            <GoogleMark /> {google ? 'Opening Google…' : 'Continue with Google'}
+          </button>
+          <p className="mt-6 flex items-center gap-4 text-[13.5px] text-white/50 before:h-px before:flex-1 before:bg-white/10 after:h-px after:flex-1 after:bg-white/10">
+            or use your email
+          </p>
+
           <form
             noValidate
             onSubmit={submit}
@@ -107,7 +156,7 @@ export function Auth({ mode }: { mode: Mode }) {
               if (target instanceof HTMLInputElement) setField(target.name as FieldName);
             }}
             onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setField(null)}
-            className="mt-8 space-y-4"
+            className="mt-5 space-y-4"
           >
             <AnimatePresence initial={false}>
               {signup && (
@@ -141,14 +190,30 @@ export function Auth({ mode }: { mode: Mode }) {
                 {notice.text}
               </p>
             )}
-            <button type="submit" disabled={busy} aria-busy={busy} className="btn-primary !mt-7 h-[52px] w-full !text-[16px] disabled:opacity-70">
+            <button type="submit" disabled={busy || google} aria-busy={busy} className="btn-primary !mt-7 h-[52px] w-full !text-[16px] disabled:opacity-70">
               {busy ? (signup ? 'Creating account…' : 'Signing in…') : signup ? 'Create account' : 'Sign in'}
             </button>
           </form>
+          <p className="mt-5 text-center text-[13px] leading-relaxed text-white/50">
+            By continuing you agree to the <Link href="/terms" className="text-white/80 underline underline-offset-2">Terms</Link> and{' '}
+            <Link href="/privacy" className="text-white/80 underline underline-offset-2">Privacy Policy</Link>.
+          </p>
         </div>
       </main>
 
     </div>
+  );
+}
+
+/** Google's own mark, in its own colours, as its sign-in rules ask. */
+function GoogleMark() {
+  return (
+    <svg aria-hidden viewBox="0 0 48 48" className="size-5 shrink-0">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
   );
 }
 

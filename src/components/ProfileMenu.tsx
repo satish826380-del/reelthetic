@@ -131,9 +131,7 @@ function Avatar({ initial, className }: { initial: string; className: string }) 
 }
 
 function Plan({ account, onUpgrade }: { account: AccountSummary; onUpgrade: () => void }) {
-  if (!account.credits) {
-    return <p className="rounded-[16px] bg-raised p-4 text-[13.5px] leading-snug text-secondary">Credits are coming soon. Until then, editing is free.</p>;
-  }
+  if (!account.credits) return null;
   const { plan = 'free', balance = 0, monthly_left = 0, monthly_credits = 0, topup_left = 0 } = account;
   const share = monthly_credits ? Math.min(100, (monthly_left / monthly_credits) * 100) : 0;
   return (
