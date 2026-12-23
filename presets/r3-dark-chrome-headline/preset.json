@@ -1,6 +1,6 @@
 {
  "preset_id": "r3-dark-chrome-headline",
- "version": 3,
+ "version": 4,
  "style_name": "r3 dark cinematic headline words",
  "style_instructions": "Full-screen 9:16 talking head graded dark, cool and cinematic. On most shots a giant condensed chrome/silver headline word (the key noun of the line) sits behind the speaker's head at forehead height, partly hidden by the head (depth effect), sliding in with a soft blur and a slow 2-3% grow. Under the chin a caption pair: a small white uppercase sans line building word by word, then a large white italic serif phrase that fades up out of a blur. Small dark glass chips with an icon and 1-3 words float beside the face. Once per video the talking head is replaced by a full-screen motion-graphic scene: dark vertical-pleat backdrop with a diagonal light sheet, small caps line above a chrome headline, and a dashed cyan path with glowing nodes and italic serif labels. Numbers appear as split-flap tiles on a dark glass card. Transitions are soft blur dissolves into and out of scenes, plus a thin light sweep on key reveals; normal cuts are hard with a small framing change. SFX are subtle UI whooshes, clicks, pops, a riser into the scene and a font-cycle burst for the flip tiles.",
  "references_used": [
@@ -239,6 +239,11 @@
   "starting_ops_note": "ops used on the example raw; re-tune per raw until verify passes"
  },
  "sfx": {
+  "voice_limit": {
+   "max_vs_voice": 0.7,
+   "max_db_vs_voice": -3.1,
+   "rule": "sound effects always stay at least 30% lower than the speaker's voice: the loudest 50 ms of all effects together is at most 70% of the voice (3.1 dB under it), with voice = 75th percentile of its spoken 50 ms levels. Measure it in the finished mix and turn the effects down if they go over. This is a limit, not a target: never turn a quieter effect up to reach it, and where this preset already sets a lower level, keep that one"
+  },
   "pack_only": true,
   "mixing": {
    "voice_first": true,

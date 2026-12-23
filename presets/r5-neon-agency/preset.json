@@ -1,6 +1,6 @@
 {
  "preset_id": "r5-neon-agency",
- "version": 5,
+ "version": 6,
  "style_name": "r5 v2 agency captions + neon depth",
  "references_used": [
   "r2-ref1 (Final panel only)",
@@ -139,6 +139,11 @@
   "bw": "one black-and-white close-up"
  },
  "sfx": {
+  "voice_limit": {
+   "max_vs_voice": 0.7,
+   "max_db_vs_voice": -3.1,
+   "rule": "sound effects always stay at least 30% lower than the speaker's voice: the loudest 50 ms of all effects together is at most 70% of the voice (3.1 dB under it), with voice = 75th percentile of its spoken 50 ms levels. Measure it in the finished mix and turn the effects down if they go over. This is a limit, not a target: never turn a quieter effect up to reach it, and where this preset already sets a lower level, keep that one"
+  },
   "rule": "pack only, no riser, voice stays on top with side-chain ducking",
   "events": [
    {

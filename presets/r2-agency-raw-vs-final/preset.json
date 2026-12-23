@@ -1,6 +1,6 @@
 {
  "preset_id": "r2-agency-raw-vs-final",
- "version": 2,
+ "version": 3,
  "style_name": "r2 raw-vs-final agency",
  "style_instructions": "Full-screen 9:16 talking head, fast cuts (~0.8 s shots) with small punch-ins on emphasis words. Two-line stacked uppercase captions at mid-chest: line 1 small white heavy wide font building word by word, line 2 larger accent word(s) with vertical gradient, glow and drop shadow, popping in with a slight overshoot. Accent colour carries meaning: gold/yellow for the main idea, green for good/positive, red for bad/negative. Dark rounded UI cards (checklists, pills with red x or green check, stat card with counter and green area chart, white phone notification) slide/pop in under the captions. Once per video the whole frame shrinks into a phone mockup on a dark blurred backdrop. Zoom-blur and white-flash transitions on section changes. Punchy, slightly contrasty cool-neutral grade with boosted saturation. Dense UI SFX (clicks, pops, whooshes, risers, impacts). Voice-first mix around -14.5 LUFS.",
  "references_used": [
@@ -161,6 +161,11 @@
   "starting_ops_note": "ops used on the example raw; re-tune per raw until verify passes"
  },
  "sfx": {
+  "voice_limit": {
+   "max_vs_voice": 0.7,
+   "max_db_vs_voice": -3.1,
+   "rule": "sound effects always stay at least 30% lower than the speaker's voice: the loudest 50 ms of all effects together is at most 70% of the voice (3.1 dB under it), with voice = 75th percentile of its spoken 50 ms levels. Measure it in the finished mix and turn the effects down if they go over. This is a limit, not a target: never turn a quieter effect up to reach it, and where this preset already sets a lower level, keep that one"
+  },
   "pack_only": true,
   "events": [
    {

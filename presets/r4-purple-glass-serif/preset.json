@@ -1,8 +1,8 @@
 {
  "preset_id": "r4-purple-glass-serif",
- "version": 3,
+ "version": 4,
  "style_name": "r4 v2 purple glass, italic serif",
- "style_instructions": "Cool violet grade with a purple light leak from the top right. A glowing violet light ribbon and floating purple orbs sit behind the speaker on camera shots. Every caption is a small white pill with the lead words, then one big white line where the key word is a bold italic serif, revealed word by word with a blur-up. A frosted lavender glass card sits top left with a sans title, a serif italic second line and checklist rows that tick in. Every 1.3 to 2.5 s the edit cuts to a full violet scene: a live circle portrait with a drawing ring and curved headline, an option-to-node flow, or a white button that a cursor clicks. Scenes join with a soft blurred push. A1 adds: one steps scene on violet with a wavy lavender light path drawing upward and numbered tilted glass cards (01, 02, 03) popping in along it under a sans + serif title. No riser sound anywhere.",
+ "style_instructions": "Cool violet grade with a purple light leak from the top right. Small floating purple orbs sit behind the speaker on camera shots. Never draw purple rings, ellipses or a light ribbon behind or around the speaker. Every caption is a small white pill with the lead words, then one big white line where the key word is a bold italic serif, revealed word by word with a blur-up. A frosted lavender glass card sits top left with a sans title, a serif italic second line and checklist rows that tick in. Every 1.3 to 2.5 s the edit cuts to a full violet scene: a live circle portrait with a drawing ring and curved headline, an option-to-node flow, or a white button that a cursor clicks. Scenes join with a soft blurred push. A1 adds: one steps scene on violet with a wavy lavender light path drawing upward and numbered tilted glass cards (01, 02, 03) popping in along it under a sans + serif title. No riser sound anywhere.",
  "references_used": [
   "A1 Nobody touched the timeline (AFTER panel only: violet ribbon path, numbered tilted glass step cards 01/02/03 with icon chips, sans + serif card titles, Convert button with cursor and rings)",
   "A2 Hiring an editor",
@@ -76,9 +76,9 @@
   }
  },
  "hook_titles": "curved headline on the ring scene, 50 px, along a 350 px arc",
- "depth_text": "none; depth comes from the light ribbon passing behind the speaker (pose mask)",
+ "depth_text": "none; depth comes from the orbs floating behind the speaker (pose mask)",
  "motion_graphics": {
-  "ribbon": "two tilted ellipses, 34 px violet glow + 5 px lavender core, rotating",
+  "behind_speaker": "orbs only; no rings, ellipses, halo or light ribbon behind or around the speaker on camera shots (the ring around the circle portrait belongs to its own scene and stays)",
   "orbs": "glossy violet spheres 14 to 30 px radius, slow float",
   "scenes": {
    "ring": "live circle portrait r 250, ring draws in 0.9 s, pill and three mini cards pop in; portrait framed head and shoulders with headroom (see ring_portrait)",
@@ -133,6 +133,11 @@
   "leak": 0.35
  },
  "sfx": {
+  "voice_limit": {
+   "max_vs_voice": 0.7,
+   "max_db_vs_voice": -3.1,
+   "rule": "sound effects always stay at least 30% lower than the speaker's voice: the loudest 50 ms of all effects together is at most 70% of the voice (3.1 dB under it), with voice = 75th percentile of its spoken 50 ms levels. Measure it in the finished mix and turn the effects down if they go over. This is a limit, not a target: never turn a quieter effect up to reach it, and where this preset already sets a lower level, keep that one"
+  },
   "rule": "pack only, no riser, voice stays on top with side-chain ducking",
   "events": [
    {
@@ -218,9 +223,9 @@
   "python3 + numpy + opencv",
   "word timestamps (whisper or forced alignment)",
   "face detection (ring portrait framing)",
-  "person/pose mask (ribbon passes behind the speaker)"
+  "person/pose mask (orbs pass behind the speaker)"
  ],
- "fallback_no_mask": "draw the ribbon and orbs only around the edges of the frame, never over the face",
+ "fallback_no_mask": "draw the orbs only around the edges of the frame, never over the face",
  "variants": [
   {
    "id": "advice-steps",

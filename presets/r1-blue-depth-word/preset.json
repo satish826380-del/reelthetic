@@ -1,6 +1,6 @@
 {
  "preset_id": "r1-blue-depth-word",
- "version": 2,
+ "version": 3,
  "style_name": "r1 - blue depth-word showcase",
  "style_instructions": "Clean full-screen 9:16. One big lowercase blue-gradient keyword per phrase sits behind the speaker's head (person cut out in front of it), with thin white lead/tail words at its corners. Frosted dark glass UI cards with a blue check pill rise in front at waist height; rounded photo cards rise behind the speaker; a blue glowing arc draws around the body on a key line. Punch-in jump cuts at every breath, whip-blur or white-flash transitions between sentences. Cool, darker, low-saturation grade with teal shadows and a vignette. No standard bottom captions. Whoosh on every word entry, UI clicks and pops on cards, shutter on photos, impact under the flash.",
  "references_used": [
@@ -178,6 +178,11 @@
   "notes": "darker and cooler than a bright real-estate raw; teal shadows"
  },
  "sfx": {
+  "voice_limit": {
+   "max_vs_voice": 0.7,
+   "max_db_vs_voice": -3.1,
+   "rule": "sound effects always stay at least 30% lower than the speaker's voice: the loudest 50 ms of all effects together is at most 70% of the voice (3.1 dB under it), with voice = 75th percentile of its spoken 50 ms levels. Measure it in the finished mix and turn the effects down if they go over. This is a limit, not a target: never turn a quieter effect up to reach it, and where this preset already sets a lower level, keep that one"
+  },
   "events": [
    {
     "event": "keyword entry",
