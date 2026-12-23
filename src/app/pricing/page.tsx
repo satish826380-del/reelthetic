@@ -10,6 +10,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AccountNav } from '../../components/ProfileMenu';
+import { Logo } from '../../components/Logo';
 import { Wordmark } from '../../components/Wordmark';
 import { cx } from '../../lib/utils';
 import { MAX_SECONDS, PRICING, SECONDS_PER_CREDIT } from '../../../server/credits.ts';
@@ -48,8 +49,8 @@ export default function PricingPage() {
     <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <header className="sticky top-0 z-30 bg-bg/80 backdrop-blur-xl">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-4 md:px-6">
-          <Link href="/" rel="home" className="tap inline-flex items-center rounded-md text-[23px]">
-            <Wordmark />
+          <Link href="/" rel="home" className="tap inline-flex items-center gap-2 rounded-md text-[23px]">
+            <Logo /><Wordmark />
           </Link>
           <AccountNav />
         </nav>

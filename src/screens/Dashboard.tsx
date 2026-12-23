@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { Check, Copy, Gift, Lock, Unlock, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ProfileMenu } from '../components/ProfileMenu';
+import { Logo } from '../components/Logo';
 import { Wordmark } from '../components/Wordmark';
 import { STYLE_CARDS } from '../data/styles';
 import { REF_KEY } from '../lib/referral';
@@ -123,8 +124,8 @@ export default function Dashboard() {
     <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <header className="sticky top-0 z-30 bg-bg/80 backdrop-blur-xl">
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-4 md:px-6">
-          <Link href={href('home')} rel="home" className="tap inline-flex items-center rounded-md text-[23px]">
-            <Wordmark />
+          <Link href={href('home')} rel="home" className="tap inline-flex items-center gap-2 rounded-md text-[23px]">
+            <Logo /><Wordmark />
           </Link>
           <div className="flex items-center gap-1.5">
             <Link href="/pricing" className="btn-ghost h-9 px-3 !text-[14px]">Pricing</Link>

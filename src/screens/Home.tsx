@@ -4,6 +4,7 @@ import { motion, useInView, useMotionValueEvent, useScroll } from 'framer-motion
 import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ProfileMenu } from '../components/ProfileMenu';
+import { Logo } from '../components/Logo';
 import { Wordmark } from '../components/Wordmark';
 import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
@@ -153,7 +154,7 @@ export function Home() {
       <footer ref={footer} className="px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-10 md:px-4 md:pb-4">
         <div className="grid gap-2 rounded-[28px] bg-[linear-gradient(180deg,rgba(40,108,255,.28)_0%,rgba(6,20,42,.62)_100%)] p-2 shadow-[inset_0_0_0_1px_rgba(90,160,255,.28),inset_0_1px_0_rgba(160,200,255,.3)] md:rounded-[32px] lg:grid-cols-[minmax(0,5fr)_minmax(0,8fr)]">
           <div className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[22px] bg-[linear-gradient(180deg,#F1F3FF_0%,#DCE2FF_55%,#BCC8FF_100%)] p-5 text-ink md:rounded-[26px]">
-            <Wordmark className="text-[22px]" />
+            <span className="flex items-center gap-2"><Logo /><Wordmark className="text-[22px]" /></span>
             <div aria-hidden className="relative mt-auto">
               <p className="font-serif text-[clamp(52px,17vw,64px)] md:text-[clamp(60px,7.4vw,104px)] leading-[0.85] tracking-[-0.05em] text-ink/90 [text-shadow:0_18px_30px_rgba(40,60,140,.25)]">reelthetic</p>
               <div className="mt-[-0.6em] flex justify-between px-1">
@@ -244,17 +245,5 @@ function FooterLink({ onClick, count, children }: { onClick: () => void; count?:
       {children}
       {count !== undefined && <span className="tnum ml-1.5 text-[11.5px] text-white/40">{count}</span>}
     </button>
-  );
-}
-
-/** The app icon: a phone frame with a play mark, on the action blue. */
-function Logo() {
-  return (
-    <span aria-hidden className="grid size-8 place-items-center rounded-[9px] bg-[linear-gradient(180deg,#1D4DFF,#0A9DFF)] shadow-[inset_0_1px_0_rgba(255,255,255,.5),0_4px_12px_-4px_rgba(10,157,255,.6)]">
-      <svg viewBox="0 0 20 20" className="size-[18px]" fill="none">
-        <rect x="5" y="2.5" width="10" height="15" rx="2.6" stroke="white" strokeWidth="1.6" />
-        <path d="M8.7 7.6v4.8l3.9-2.4-3.9-2.4Z" fill="white" />
-      </svg>
-    </span>
   );
 }

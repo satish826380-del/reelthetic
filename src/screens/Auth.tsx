@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
+import { Logo } from '../components/Logo';
 import { Wordmark } from '../components/Wordmark';
 import { useLoopTime } from '../hooks/useLoopTime';
 import { drawScene, type SceneId } from '../lib/scenes';
@@ -66,7 +67,7 @@ export function Auth({ mode }: { mode: Mode }) {
       <AuthReel scene={scene} say={say} />
       <main className="flex flex-1 flex-col px-4 py-3 md:px-8 lg:min-h-full">
         <Link href={href('home')} rel="home" className="btn-ghost -ml-3 h-10 self-start px-3">
-          <ArrowLeft size={16} aria-hidden /> <Wordmark className="text-[22px] text-primary" />
+          <ArrowLeft size={16} aria-hidden /> <Logo /> <Wordmark className="text-[22px] text-primary" />
         </Link>
         <div className="m-auto w-full max-w-[400px] py-6">
           <h1 className="hero-title text-[clamp(40px,4.4vw,60px)] leading-[1.02]">

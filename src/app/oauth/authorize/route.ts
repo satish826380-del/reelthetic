@@ -17,13 +17,13 @@ function page(title: string, body: string, status = 200, back = '') {
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0C10;color:#fff;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;padding:16px}
 .card{width:100%;max-width:420px;border-radius:28px;padding:28px;background:linear-gradient(180deg,#17181C,#1E1F24);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),inset 0 0 0 1px rgba(255,255,255,.05)}
-.logo{display:flex;align-items:center;gap:10px;font:500 22px Georgia,serif}.mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(180deg,#1D4DFF,#0A9DFF)}
+.logo{display:flex;align-items:center;gap:10px;font:500 22px Georgia,serif}.logo img{display:block;width:40px;height:40px}
 h1{font-weight:400;font-size:26px;line-height:1.15;margin:22px 0 8px}p{color:rgba(255,255,255,.62);margin:0 0 10px}b{color:#fff;font-weight:500}
 ul{margin:16px 0 22px;padding:0;list-style:none}li{padding:8px 0;border-top:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.8)}li:before{content:"✓";color:#3B8BFF;margin-right:10px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{height:46px;border:0;border-radius:999px;font:500 15px system-ui;cursor:pointer}
 .yes{background:linear-gradient(180deg,#1D4DFF,#0A9DFF);color:#fff}.no{background:rgba(255,255,255,.08);color:#fff}.who{font-size:13px;overflow-wrap:anywhere}
-</style></head><body><main class="card"><div class="logo"><span class="mark"></span>reelthetic</div>${body}</main></body></html>`;
-  return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; form-action 'self'${back ? ` ${back}` : ''}; frame-ancestors 'none'` } });
+</style></head><body><main class="card"><div class="logo"><img src="/logo.png" alt="" width="40" height="40">reelthetic</div>${body}</main></body></html>`;
+  return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': `default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'${back ? ` ${back}` : ''}; frame-ancestors 'none'` } });
 }
 
 const fatal = (msg: string) => page('Cannot connect', `<h1>Can’t connect this app</h1><p>${esc(msg)}</p>`, 400);

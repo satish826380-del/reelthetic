@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Logo } from './Logo';
 import { Wordmark } from './Wordmark';
 
 /** The frame of /privacy and /terms: plain text at a comfortable width. */
@@ -7,7 +8,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
   return (
     <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <header className="mx-auto flex h-16 max-w-[760px] items-center justify-between px-4 md:px-6">
-        <Link href="/" rel="home" className="tap inline-flex items-center rounded-md text-[23px]"><Wordmark /></Link>
+        <Link href="/" rel="home" className="tap inline-flex items-center gap-2 rounded-md text-[23px]"><Logo /><Wordmark /></Link>
         <nav aria-label="Legal" className="flex gap-1">
           <Link href="/privacy" className="btn-ghost h-9 px-3 !text-[14px]">Privacy</Link>
           <Link href="/terms" className="btn-ghost h-9 px-3 !text-[14px]">Terms</Link>
