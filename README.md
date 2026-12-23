@@ -29,7 +29,7 @@ Copy `.env.example` to `.env.local` and fill it in first.
 
 ## Database
 
-Postgres on Supabase, schema `reelthetic`. Migrations 001 to 004 are from an older SQLite version and are history only. Run 005 and later by hand, in order. Every table has row level security on with no access for the public key: only the server reads and writes them.
+Postgres on Supabase in Tokyo, schema `reelthetic`. `vercel.json` runs the server in Tokyo too (`hnd1`), so the two are close; if the database moves, change both. Migrations 001 to 004 are from an older SQLite version and are history only. Run 005 and later by hand, in order. Every table has row level security on with no access for the public key: only the server reads and writes them.
 
 `008_rate_limits.sql` adds the table that lets all copies of the server share one count. Until it is run, the site still limits requests, but each copy counts on its own.
 
