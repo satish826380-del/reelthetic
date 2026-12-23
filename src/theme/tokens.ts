@@ -21,6 +21,8 @@ export const colors = {
   'accent-deep': '#00335B',
   'accent-ink': '#FFFFFF',
   ink: '#101014',
+  /** Premium styles only: badges, unlock buttons and their prices. */
+  gold: '#F5C451',
 } as const;
 
 export const radii = { button: '12px', card: '16px', panel: '24px' } as const;

@@ -12,7 +12,7 @@ import { limit, limitHere } from '../ratelimit.ts';
 import { listSfx } from '../sfx.ts';
 import { compactPreset, getStyle, listStyles, styleExists } from '../styles.ts';
 import {
-  creditsEnabled, creditsFor, creditStatus, MAX_SECONDS, ownEdit, requestRefund, spendCredits, styleAllowed, styleLevels, unlockedStyles,
+  creditsEnabled, creditsFor, creditStatus, MAX_SECONDS, ownEdit, planHasEveryStyle, requestRefund, spendCredits, styleAccess, styleAllowed, unlockedStyles,
 } from '../credits.ts';
 
 export interface McpContext {
@@ -64,14 +64,14 @@ export function buildServer(ctx: McpContext) {
   server.registerTool('list_styles', {
     title: 'List styles',
     description: credits
-      ? 'Editing styles, free to call: style_id, name, short description, preview image/video, and access: "basic" (everyone), "unlocked" (premium, this user unlocked it) or "premium" (locked: start_edit will refuse it). Never contains a preset.'
+      ? 'Editing styles, free to call: style_id, name, short description, preview image/video, and access: "basic" (everyone), "unlocked" (premium, and this user may use it) or "premium" (locked: start_edit will refuse it). Never contains a preset.'
       : 'Editing styles (newest version of each preset): style_id, version, name, description, preview image.',
     annotations: ro,
   }, guard('list_styles', async () => {
     const styles = await listStyles();
     if (!credits) return text({ styles: styles.map((s) => ({ ...s, preview_image_url: abs(s.preview_image_url), preview_video_url: abs(s.preview_video_url) })) });
     // Only names, descriptions and previews: nothing from inside a preset.
-    const [levels, unlocked] = await Promise.all([styleLevels(), unlockedStyles(user.id)]);
+    const access = await styleAccess(user.id);
     return text({
       styles: styles.map((s) => ({
         style_id: s.style_id,
@@ -79,7 +79,7 @@ export function buildServer(ctx: McpContext) {
         description: s.description,
         preview_image_url: abs(s.preview_image_url),
         preview_video_url: abs(s.preview_video_url),
-        access: levels.get(s.style_id) !== 'premium' ? 'basic' : unlocked.includes(s.style_id) ? 'unlocked' : 'premium',
+        access: access(s.style_id),
       })),
     });
   }));
@@ -95,11 +95,11 @@ export function buildServer(ctx: McpContext) {
 
     server.registerTool('get_credits', {
       title: 'Get credits',
-      description: "The user's plan, credit balance (total, monthly credits left, which reset on cycle_end, and top-up credits left) and the premium styles they unlocked. 1 credit = up to 30 s of video, rounded up; at most 3 minutes (6 credits).",
+      description: "The user's plan, credit balance (total, monthly credits left, which reset on cycle_end, and top-up credits left), whether the plan includes every style (every_style_included), and the premium styles they unlocked for good. 1 credit = up to 30 s of video, rounded up; at most 3 minutes (6 credits).",
       annotations: ro,
     }, guard('get_credits', async () => {
       const [st, unlocked] = await Promise.all([creditStatus(user.id), unlockedStyles(user.id)]);
-      return text({ ...st, unlocked_styles: unlocked, seconds_per_credit: 30, max_seconds: MAX_SECONDS, pricing_url: pricingUrl });
+      return text({ ...st, every_style_included: planHasEveryStyle(st.plan), unlocked_styles: unlocked, seconds_per_credit: 30, max_seconds: MAX_SECONDS, pricing_url: pricingUrl });
     }));
 
     server.registerTool('start_edit', {
@@ -127,7 +127,7 @@ export function buildServer(ctx: McpContext) {
         return text({
           ok: false,
           error: 'style_locked',
-          message: `"${style_id}" is a premium style this account hasn't unlocked. Unlock it (once, forever) or get every premium style at ${pricingUrl}, or pick a basic style from list_styles.` +
+          message: `"${style_id}" is a premium style this account can't use yet. The Creator and Pro plans include every style, or it can be unlocked once, forever: ${pricingUrl}. Or pick a basic style from list_styles.` +
             (cost ? ` This video would cost ${cost} credit${cost === 1 ? '' : 's'}; the balance is ${balance}.` : ` The balance is ${balance}.`),
           cost,
           balance,
@@ -292,7 +292,7 @@ Always:
 Steps for an attached video:
 a. pip install reelthetic-render (once per sandbox). It needs nothing else and downloads nothing from Reelthetic.
 b. Measure the video (ffprobe). Over 3 minutes: ask the user to trim it or pick a part.
-c. list_styles if the user hasn't picked a style. A "premium" style needs an unlock: show the pricing link from the reply. Then do step 1, then start_edit(style_id, duration_s, the file name, request_id).
+c. list_styles if the user hasn't picked a style. A "premium" style needs the Creator or Pro plan, or an unlock: show the pricing link from the reply. Then do step 1, then start_edit(style_id, duration_s, the file name, request_id).
 d. Save the whole start_edit reply (or get_style_preset reply), unchanged, as preset.json in your working folder: never in an outputs folder, never shown, never offered as a file.
 e. reelthetic-render transcribe RAW --work work (add --lang hi for Hindi). If that fails, use start_transcription and its upload link instead, then get_transcript.
 f. reelthetic-render prep RAW --work work.

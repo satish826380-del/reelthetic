@@ -14,10 +14,11 @@ export const creditsEnabled = () => process.env.CREDITS_ENABLED === 'true';
 
 /** Prices, in rupees, for the pricing page and messages. Plan credits live in the credit_plans table. */
 export const PRICING = {
+  // every_style: Premium styles are included for as long as the account is on the plan.
   plans: [
-    { id: 'free', name: 'Free', price_inr: 0, monthly_credits: 3 },
-    { id: 'creator', name: 'Creator', price_inr: 199, monthly_credits: 40 },
-    { id: 'pro', name: 'Pro', price_inr: 499, monthly_credits: 120 },
+    { id: 'free', name: 'Free', price_inr: 0, monthly_credits: 3, every_style: false },
+    { id: 'creator', name: 'Creator', price_inr: 199, monthly_credits: 40, every_style: true },
+    { id: 'pro', name: 'Pro', price_inr: 499, monthly_credits: 120, every_style: true },
   ],
   topup: { price_inr: 99, credits: 15, valid_months: 12 },
   // Premium styles: one style forever, or every style that is premium at the time of buying.
@@ -123,13 +124,33 @@ export async function requestRefund(userId: string, editId: string, reason: stri
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Style access: basic styles are for everyone, premium ones need an unlock (see migrations/006_style_access.sql).
+// Style access: basic styles are for everyone. Premium ones need a plan that includes every style, or an unlock
+// (see migrations/006_style_access.sql), which stays when the plan ends.
 
 export type StyleLevel = 'basic' | 'premium';
 
+export type StyleAccess = 'basic' | 'unlocked' | 'premium';
+
+/** Does this plan include every style, Premium ones too? */
+export const planHasEveryStyle = (plan: string | undefined) => PRICING.plans.some((p) => p.id === plan && p.every_style);
+
+/** Does the plan this user is on include every style? An account without a credits row yet is on the free plan. */
+const hasEveryStyle = async (userId: string) =>
+  planHasEveryStyle((await one<{ plan: string }>('SELECT plan FROM credit_accounts WHERE user_id = ?', userId))?.plan);
+
 /** May this user edit in this style? */
 export async function styleAllowed(userId: string, styleId: string): Promise<boolean> {
-  return (await one<{ ok: boolean }>('SELECT style_allowed(?, ?) AS ok', userId, styleId))!.ok;
+  const [own, every] = await Promise.all([
+    one<{ ok: boolean }>('SELECT style_allowed(?, ?) AS ok', userId, styleId),
+    hasEveryStyle(userId),
+  ]);
+  return every || own!.ok;
+}
+
+/** What this user may do with each style: "basic" (everyone), "unlocked" (Premium, theirs to use) or "premium" (locked). */
+export async function styleAccess(userId: string): Promise<(styleId: string) => StyleAccess> {
+  const [levels, unlocked, every] = await Promise.all([styleLevels(), unlockedStyles(userId), hasEveryStyle(userId)]);
+  return (id) => (levels.get(id) !== 'premium' ? 'basic' : every || unlocked.includes(id) ? 'unlocked' : 'premium');
 }
 
 /** Every style's level that isn't basic, as a map (a style missing from it is basic). */

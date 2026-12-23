@@ -6,13 +6,14 @@
  * Data comes from /api/account and /api/styles, which only ever return the signed-in user's own rows.
  */
 import Link from 'next/link';
-import { Check, Copy, Gift, Lock, LogOut, Unlock, Volume2, VolumeX } from 'lucide-react';
+import { Check, Copy, Gift, Lock, Unlock, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ProfileMenu } from '../components/ProfileMenu';
 import { Wordmark } from '../components/Wordmark';
 import { STYLE_CARDS } from '../data/styles';
 import { REF_KEY } from '../lib/referral';
-import { go, href } from '../lib/router';
-import { cx } from '../lib/utils';
+import { href } from '../lib/router';
+import { cx, day } from '../lib/utils';
 import { useSession } from '../store/session';
 import { ConnectGuide } from './ConnectGuide';
 
@@ -69,8 +70,6 @@ interface Account {
 const getJson = (url: string) =>
   fetch(url, { credentials: 'include', priority: 'low' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? 'Sign in again.' : 'Could not load your account.'))));
 
-const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
-
 /**
  * The site's own styles, shown at once so the reels never wait for the server. /api/styles then adds the
  * Basic, Premium and Unlocked labels (and any style the site has no card for).
@@ -114,11 +113,6 @@ export default function Dashboard() {
       .catch(() => {});
   }, [account?.bonus_claimed]);
 
-  const signOut = () => {
-    go('home');
-    void useSession.getState().signOut();
-  };
-
   return (
     <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <header className="sticky top-0 z-30 bg-bg/80 backdrop-blur-xl">
@@ -128,9 +122,7 @@ export default function Dashboard() {
           </Link>
           <div className="flex items-center gap-1.5">
             <Link href="/pricing" className="btn-ghost h-9 px-3 !text-[14px]">Pricing</Link>
-            <button type="button" onClick={signOut} className="btn-ghost h-9 px-3 !text-[14px]" title={user?.email}>
-              <LogOut size={15} aria-hidden /> Sign out
-            </button>
+            <ProfileMenu account={account} onDashboard />
           </div>
         </nav>
       </header>
@@ -187,7 +179,7 @@ function Credits({ account }: { account: Account }) {
 const BADGE: Record<Access, { label: string; cls: string; icon: typeof Lock | null }> = {
   basic: { label: 'Basic', cls: 'bg-white/10 text-white/80', icon: null },
   unlocked: { label: 'Unlocked', cls: 'bg-emerald-500/15 text-emerald-300', icon: Unlock },
-  premium: { label: 'Premium', cls: 'bg-amber-400/15 text-amber-200', icon: Lock },
+  premium: { label: 'Premium', cls: 'bg-black/60 text-gold ring-1 ring-gold/50', icon: Lock },
 };
 
 function Styles({ styles }: { styles: Style[] }) {
@@ -197,7 +189,7 @@ function Styles({ styles }: { styles: Style[] }) {
     <section aria-labelledby="styles-h">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
         <h2 id="styles-h" className="text-[20px] font-semibold">Styles</h2>
-        <p className="text-[13px] text-muted">Copy a style’s name and give it to Claude with your video. Premium styles unlock once, forever.</p>
+        <p className="text-[13px] text-muted">Copy a style’s name and give it to Claude with your video. Creator and Pro include every Premium style.</p>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {styles.map((s) => (
@@ -315,7 +307,7 @@ function StyleCard({ s, loud, onSound }: { s: Style; loud: boolean; onSound: (on
           </span>
         </button>
         {s.access === 'premium' && (
-          <Link href="/pricing" className="btn-outline h-8 self-start px-3 !text-[12.5px]">Unlock</Link>
+          <Link href="/pricing" className="btn h-8 self-start bg-gold px-3.5 !text-[12.5px] text-ink hover:brightness-110">Unlock</Link>
         )}
       </div>
     </li>

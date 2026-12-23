@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { motion, useInView, useMotionValueEvent, useScroll } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { ProfileMenu } from '../components/ProfileMenu';
 import { Wordmark } from '../components/Wordmark';
 import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
@@ -83,7 +84,10 @@ export function Home() {
           </div>
           <div className="flex items-center gap-1.5 justify-self-end">
             {user ? (
-              <Link href={href('app')} className="btn-primary h-9 px-4 !text-[14px]">Dashboard</Link>
+              <>
+                <Link href={href('app')} className="btn-primary h-9 px-4 !text-[14px] max-[399px]:hidden">Dashboard</Link>
+                <ProfileMenu />
+              </>
             ) : (
               <>
                 <Link href={href('signin')} className="btn-ghost h-9 px-3 !text-[14px] max-sm:hidden">Sign in</Link>

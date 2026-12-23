@@ -22,6 +22,14 @@ export function sql(): Sql {
   // The transaction pooler can't keep prepared statements between requests.
   g.__reelSql = postgres(url, {
     prepare: false,
+    // Always encrypted. The library's default is not: names and emails then cross the internet readable, and on
+    // some networks replies with certain contents never arrived, so those requests hung.
+    ssl: 'require',
+    // One query at a time per connection. By default several are sent down one connection without waiting, and
+    // Supabase's pooler loses their answers: under load most requests then hung forever.
+    max_pipeline: 1,
+    // Should an answer still go missing, give up after this many seconds and connect again.
+    query_timeout: 12,
     max: Number(process.env.DATABASE_POOL || 5),
     idle_timeout: 20,
     connection: { search_path: 'reelthetic' },
