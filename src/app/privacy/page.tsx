@@ -9,7 +9,7 @@ export default function PrivacyPage() {
     <LegalPage title="Privacy Policy" updated="23 December 2026">
       <Part title="What we keep">
         <ul>
-          <li><b>Your account:</b> your name and email address. If you sign in with Google, we receive your name, email address and profile picture from Google. We never see your Google password, and we don’t ask for access to your Gmail, Drive or anything else.</li>
+          <li><b>Your account:</b> your name and email address. You sign in with Google, which gives us your name, email address and profile picture. We never see your Google password, and we don’t ask for access to your Gmail, Drive or anything else.</li>
           <li><b>Your plan and credits:</b> your plan, your credit history, the styles you unlocked and any refund requests.</li>
           <li><b>Your edits:</b> the style, file name and length of each video you start an edit for.</li>
           <li><b>Transcripts:</b> the words spoken in videos you ask to have transcribed.</li>

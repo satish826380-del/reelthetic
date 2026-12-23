@@ -70,6 +70,7 @@ interface Account {
 const getJson = (url: string) =>
   fetch(url, { credentials: 'include', priority: 'low' }).then(async (r) => {
     if (r.ok) return r.json();
+    if (r.status === 401) void useSession.getState().recheck().catch(() => {});
     // 403 explains itself: this account signs in another way.
     const reason = r.status === 403 ? ((await r.json().catch(() => null)) as { error?: string } | null)?.error : null;
     throw new Error(reason ?? (r.status === 401 ? 'Sign in again.' : 'Could not load your account.'));

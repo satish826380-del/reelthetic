@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { HttpError } from '../server/auth.ts';
 import { readBytes, readJson } from '../server/body.ts';
 import { clientIp, limit, limitHere } from '../server/ratelimit.ts';
-import { readLogin } from '../server/signin.ts';
 
 // No database in tests: the shared count must fall back to memory instead of failing.
 process.env.DATABASE_URL = '';
@@ -53,9 +52,4 @@ test('a body over the cap is refused even without a Content-Length', async () =>
   await assert.rejects(readBytes(request, 5000), { status: 413 });
   assert.deepEqual(await readJson(new Request('http://x/', { method: 'POST', body: '{"a":1}' })), { a: 1 });
   assert.deepEqual(await readJson(new Request('http://x/', { method: 'POST', body: 'not json' })), {});
-});
-
-test('sign-in input is checked and the email is tidied', () => {
-  assert.deepEqual(readLogin({ email: ' Me@Example.com ', password: 'x' }), { email: 'me@example.com', password: 'x' });
-  for (const bad of [{}, { email: 'nope', password: 'x' }, { email: 'a@b.c' }, { email: { $ne: 1 }, password: 'x' }]) assert.throws(() => readLogin(bad), { status: 400 });
 });

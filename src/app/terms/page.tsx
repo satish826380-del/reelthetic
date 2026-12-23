@@ -12,7 +12,7 @@ export default function TermsPage() {
         <p>Reelthetic gives Claude editing styles, so it can edit the videos you send it in a chat. You need your own Claude account, and Claude’s own terms apply to it.</p>
       </Part>
       <Part title="Your account">
-        <p>Use your own email address and keep your sign-in safe. You are responsible for what happens through your account, including edits started from apps you connect to it.</p>
+        <p>Use your own Google account and keep it safe. You are responsible for what happens through your account, including edits started from apps you connect to it.</p>
       </Part>
       <Part title="Your videos">
         <p>Your videos stay yours. Only edit videos you have the right to use, and don’t use Reelthetic for anything illegal or to mislead people about someone.</p>

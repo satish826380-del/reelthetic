@@ -20,8 +20,9 @@ const card = (id: string, name: string, tag: string, blurb: string): StyleCard =
   poster: `/styles/${id}.jpg`,
 });
 
-// The newest styles (r6, r7) come first: this order is the order on the home page and the dashboard.
+// The newest styles come first: this order is the order on the home page and the dashboard.
 export const STYLE_CARDS: StyleCard[] = [
+  card('r8-white-canvas-ui', 'White canvas', 'Explainers · how-to', 'You stay on screen while clean app demos play out above or beside you, with gliding layouts and captions that travel with you.'),
   card('r6-chest-neon-cards', 'Neon cards', 'Finance · tips', 'Wide uppercase chest headlines in red or cyan glow, purple number cards, neon icons and a red background pulse.'),
   card('r7-poster-behind-head', 'Poster words', 'Products · reviews', 'Giant white poster words behind your head, word-drop captions, orbiting icons, glowing cards and a dark moody grade.'),
   card('r1-blue-depth-word', 'Blue depth', 'Property tours · advice', 'A big lowercase blue keyword behind your head, frosted cards with a check pill and a cool teal grade.'),

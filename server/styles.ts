@@ -109,11 +109,11 @@ export const styleExists = async (id: string) => !!await one('SELECT 1 FROM styl
 
 /**
  * Parts of a preset left out of what the model is sent, to save tokens:
- *   - where the style came from (references, notes comparing it to other styles), not how to edit;
+ *   - where the style came from (references, measurements, its history, notes comparing it to other styles), not how to edit;
  *   - preset_id, version and style_name, which the reply already carries next to the preset;
  *   - `requires` (the tools the edit needs), which the connector instructions cover.
  */
-const NOT_FOR_EDITING = ['preset_id', 'version', 'style_name', 'references_used', 'what_comes_from_where', 'relation_to_r2', 'requires'];
+const NOT_FOR_EDITING = ['preset_id', 'version', 'style_name', 'references_used', 'what_comes_from_where', 'relation_to_r2', 'requires', 'source', 'measured_reference', 'approved', 'changelog'];
 
 /**
  * A preset cut down to what building an edit needs, as compact JSON: provenance notes go, and each sound keeps

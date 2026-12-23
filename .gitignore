@@ -13,6 +13,7 @@ next-env.d.ts
 .taste-skill
 *.tsbuildinfo
 
-# The r7 preset stays private (the repo is public). Import it with scripts/import-presets.ts.
+# These presets stay private (the repo is public). Import them with scripts/import-presets.ts.
 presets/r7-poster-behind-head/
 presets/r5-3d-cyan-glow/
+presets/r8-white-canvas-ui/

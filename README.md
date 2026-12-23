@@ -19,7 +19,6 @@ Copy `.env.example` to `.env.local` and fill it in first.
 | `src/store/session.ts` | Who is signed in, in the browser |
 | `src/theme/tokens.ts` | Colours and corner sizes, read by `tailwind.config.ts` |
 | `server/auth.ts` | Who is making a request, and the shared error handling for API routes |
-| `server/signin.ts` | Sign-in and sign-up, with their limits |
 | `server/ratelimit.ts` | The request limits |
 | `server/oauth.ts`, `server/mcp/server.ts` | The connector's sign-in and its tools |
 | `server/credits.ts`, `server/styles.ts` | Credits, style unlocks and the private style presets |
@@ -35,8 +34,8 @@ Postgres on Supabase in Tokyo, schema `reelthetic`. `vercel.json` runs the serve
 
 ## Security
 
-- **Sign-in and sign-up** go through `/api/auth/signin` and `/api/auth/signup`. Per 10 minutes: 8 tries per email and address, 40 per address. Per hour: 60 sign-in tries per email, 5 sign-ups per email, 10 sign-ups per address. Over the limit the answer is 429 with `Retry-After`.
-- These limits cover this site's forms. Supabase's own address can also be called with the public key, where only Supabase's limits and settings apply (Authentication → Rate Limits, Attack Protection and Email).
+- **Sign-in** is Google only, through Supabase Auth. The browser goes to Google and comes back to `/signin`; a first sign-in makes the account. The Email provider must stay off in Supabase (Authentication → Sign In / Providers): its address can be called with the public key, whatever this site shows.
+- **Older accounts** made with an email and password still exist. When their owner comes in through Google with the same address they keep the account, and `server/auth.ts` cuts off anything connected to it before.
 - **Transcription** needs a waiting one-time link, so nobody can spend the Groq key without one.
 - **Connector**: OAuth 2.1 with PKCE, 1 hour access tokens and rotating refresh tokens. 120 calls a minute per user, with hourly limits on costly tools.
 - **Headers** (content security policy, no framing, and so on) are set in `next.config.ts`.
