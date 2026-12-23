@@ -17,6 +17,8 @@ export const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 const UPLOAD_TTL_S = 2 * 60 * 60;
 /** A gap between words at least this long counts as a pause (a natural cut point). */
 const PAUSE_S = 0.35;
+/** What an upload link's token looks like. */
+const TOKEN = /^[A-Za-z0-9_-]{40,60}$/;
 
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 const nowS = () => Math.floor(Date.now() / 1000);
@@ -48,6 +50,7 @@ export async function startTranscription(user: User, clientId: string, origin: s
 
 /** Takes the uploaded audio for the slot behind `token`, transcribes it and keeps the transcript. */
 export async function receiveAudio(token: string, audio: Blob) {
+  if (!TOKEN.test(token)) throw new HttpError(404, 'Unknown upload link.');
   // Claim the slot in one statement, so a link can't be used twice even by two requests at once.
   const row = await one<Row>(
     "UPDATE audio_transcripts SET upload_hash = NULL, status = 'running', updated_at = ? WHERE upload_hash = ? AND upload_expires_at >= ? AND status = 'waiting' RETURNING *",
@@ -60,7 +63,9 @@ export async function receiveAudio(token: string, audio: Blob) {
     await exec("UPDATE audio_transcripts SET status = 'done', transcript = ?, error = NULL, updated_at = ? WHERE id = ?", JSON.stringify(t), now(), row.id);
     return { id: row.id, words: t.words.length, duration_s: t.duration };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Transcription failed.';
+    // Claude and the user read this, so anything unexpected stays in the server's log.
+    if (!(e instanceof TranscribeError)) console.error('[audio-transcripts]', e);
+    const message = e instanceof TranscribeError ? e.message : 'Transcription failed on the server.';
     await exec("UPDATE audio_transcripts SET status = 'failed', error = ?, updated_at = ? WHERE id = ?", message, now(), row.id);
     throw e instanceof TranscribeError ? new HttpError(e.status, message) : e;
   }
@@ -68,6 +73,7 @@ export async function receiveAudio(token: string, audio: Blob) {
 
 /** What the upload page shows before the user picks the video. The link is not used up by this. */
 export async function slotInfo(token: string) {
+  if (!TOKEN.test(token)) return null;
   const row = await one<Row>('SELECT * FROM audio_transcripts WHERE upload_hash = ?', sha(token));
   if (!row || row.upload_expires_at < nowS() || row.status !== 'waiting') return null;
   return { name: row.name, language: row.language, prompt: row.prompt, expires_in_s: row.upload_expires_at - nowS() };
@@ -90,6 +96,7 @@ export function cleanTranscript(t: Partial<Transcript> | null | undefined, fallb
  * browser (Claude's sandbox couldn't reach this app), picked the video, and the browser transcribed its audio.
  */
 export async function receiveTranscript(token: string, transcript: Partial<Transcript>) {
+  if (!TOKEN.test(token)) throw new HttpError(404, 'Unknown upload link.');
   const t = cleanTranscript(transcript);
   if (!t.words.length) throw new HttpError(422, 'No speech was found in this video.');
   const row = await one<Row>(

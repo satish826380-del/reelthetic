@@ -7,6 +7,7 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import { CORS, preflight, withCors } from '../../../../server/cors.ts';
 import { buildServer } from '../../../../server/mcp/server.ts';
 import { publicOrigin, resourceUrl, SCOPE, sweep, verifyAccessToken } from '../../../../server/oauth.ts';
+import { sweepLimits } from '../../../../server/ratelimit.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,7 +40,7 @@ async function handle(request: Request) {
   }
   if (Date.now() - lastSweep > 3_600_000) {
     lastSweep = Date.now();
-    await sweep();
+    await Promise.all([sweep(), sweepLimits()]);
   }
 
   const server = buildServer({ user: auth.user, clientId: auth.clientId, origin: publicOrigin(request) });

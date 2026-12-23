@@ -1,18 +1,12 @@
 import type { Config } from 'tailwindcss';
-import { colors, radii, sizes, trackColors } from './src/theme/tokens';
+import { colors, radii } from './src/theme/tokens';
 
 export default {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      colors: { ...colors, track: trackColors },
+      colors: colors,
       borderRadius: radii,
-      spacing: {
-        topbar: `${sizes.topbar}px`,
-        sidebar: `${sizes.sidebar}px`,
-        inspector: `${sizes.inspector}px`,
-        rail: `${sizes.rail}px`,
-      },
       fontFamily: {
         sans: ['"Geist Variable"', 'system-ui', 'sans-serif'],
         serif: ['"Playfair Display Variable"', 'Georgia', 'serif'],

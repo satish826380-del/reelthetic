@@ -1,15 +1,13 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { PLAYABLE_STYLES, PRICING_FACTS, STYLE_CARDS } from '../../data/styles';
 import { cx } from '../../lib/utils';
 import { RevealText, Rise } from './Reveal';
 
-export type Jump = 'styles' | 'motion' | 'fine-tune';
-
-/** The numbers in the opening (from the style list and the credit rules), and where each leads on the page. */
-const STATS: { value: number; label: string; to?: Jump }[] = [
-  { value: STYLE_CARDS.length, label: 'Styles', to: 'styles' },
+/** The numbers in the opening (from the style list and the credit rules). The styles one leads to them. */
+const STATS: { value: number; label: string; styles?: true }[] = [
+  { value: STYLE_CARDS.length, label: 'Styles', styles: true },
   { value: PRICING_FACTS.freeCredits, label: 'Free credits a month' },
   { value: PRICING_FACTS.secondsPerCredit, label: 'Seconds per credit' },
   { value: PRICING_FACTS.maxMinutes, label: 'Minutes per video, at most' },
@@ -21,18 +19,18 @@ const WHEEL = Array.from({ length: 20 }, (_, i) => PLAYABLE_STYLES[i % PLAYABLE_
 const RADIUS = 3.6;
 
 /** The opening, laid out like a component library's: headline, counts, two actions, and a wheel of real templates. */
-export function Hero({ onStart, onJump, second }: { onStart: () => void; onJump: (to: Jump) => void; second: { label: string; onClick: () => void } }) {
+export function Hero({ onStart, onStyles, second }: { onStart: () => void; onStyles: () => void; second: { label: string; onClick: () => void } }) {
   return (
     <section aria-labelledby="hero-title" className="px-2 md:px-4">
       <div className="card-lift relative isolate overflow-hidden rounded-[28px] px-5 pb-[clamp(200px,22vw,300px)] pt-10 md:rounded-[36px] md:px-[34px] md:pt-9">
-        <h1 id="hero-title" className="hero-title max-w-[17ch] text-[clamp(44px,5.7vw,80px)] leading-[1.04]">
+        <h1 id="hero-title" className="hero-title max-w-[17ch] text-[clamp(36px,11.6vw,44px)] md:text-[clamp(44px,5.7vw,80px)] leading-[1.04]">
           <RevealText text="Edit your clips like the reels you love" delay={0.05} />
         </h1>
         <Rise delay={0.35}>
           <p className="mt-4 text-[clamp(15px,1.3vw,17px)] text-white/70">Show us a reel. We cut your footage with the same pace, captions and transitions.</p>
         </Rise>
 
-        <Rise delay={0.5} className="mt-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <Rise delay={0.5} className="mt-8 flex flex-col gap-7 md:mt-10 md:gap-8 lg:flex-row lg:items-end lg:justify-between">
           <ul
             aria-label="Reelthetic in numbers"
             className="grid w-full grid-cols-2 overflow-hidden rounded-[18px] bg-white/[.05] shadow-[inset_0_1px_0_rgba(255,255,255,.07),inset_0_0_0_1px_rgba(255,255,255,.05)] sm:grid-cols-4 lg:w-auto lg:min-w-[520px]"
@@ -46,15 +44,15 @@ export function Hero({ onStart, onJump, second }: { onStart: () => void; onJump:
               );
               // Hairlines between cells: left on every cell but a row's first, top on the phone grid's second row.
               const cls = cx(
-                'block h-full w-full px-4 py-4 text-left',
+                'flex h-full w-full flex-col items-start px-4 py-4 text-left',
                 i % 2 === 1 && 'border-l border-white/[.07]',
                 i >= 2 && 'max-sm:border-t max-sm:border-white/[.07]',
                 i === 2 && 'sm:border-l sm:border-white/[.07]',
               );
               return (
                 <li key={s.label}>
-                  {s.to ? (
-                    <button type="button" onClick={() => onJump(s.to!)} className={cx(cls, 'transition-colors hover:bg-white/[.06]')}>
+                  {s.styles ? (
+                    <button type="button" onClick={onStyles} className={cx(cls, 'transition-colors hover:bg-white/[.06]')}>
                       {body}
                     </button>
                   ) : (
@@ -66,7 +64,7 @@ export function Hero({ onStart, onJump, second }: { onStart: () => void; onJump:
           </ul>
 
           <div className="flex flex-col gap-4 lg:items-start">
-            <p className="flex items-center gap-3 text-[14.5px] text-white/70">
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14.5px] lg:flex-nowrap text-white/70">
               <span aria-hidden className="flex gap-1">
                 {PLAYABLE_STYLES.map((st) => (
                   <img key={st.id} src={st.poster!} alt="" className="block size-7 rounded-[8px] object-cover ring-1 ring-white/15" />
@@ -95,15 +93,11 @@ export function Hero({ onStart, onJump, second }: { onStart: () => void; onJump:
 
 /** A slowly turning wheel of style edits whose top rises out of the card's bottom edge. Hover pauses it. */
 function Arc() {
-  const still = useReducedMotion();
   const step = 360 / WHEEL.length;
   return (
-    <motion.div
+    <div
       aria-hidden
-      initial={still ? false : { y: 120, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 1.1, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="pointer-events-none absolute inset-0 [--s:clamp(124px,15vw,208px)]"
+      className="wheel-rise pointer-events-none absolute inset-0 [--s:clamp(124px,15vw,208px)]"
     >
       <div className="wheel absolute left-1/2" style={{ top: `calc(100% + var(--s) * ${(RADIUS - 0.62).toFixed(2)})` }}>
         {WHEEL.map((style, i) => (
@@ -116,7 +110,7 @@ function Arc() {
           </div>
         ))}
       </div>
-    </motion.div>
+    </div>
   );
 }
 

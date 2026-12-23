@@ -1,7 +1,7 @@
 /**
  * npm test
  *
- * The first two tests need nothing. The last one calls Groq for real with tests/fixtures/sample.mp3
+ * Most of these need nothing. The last one calls Groq for real with tests/fixtures/sample.mp3
  * (about 8 s of synthesised English speech); it needs ffmpeg and GROQ_API_KEY in .env, and is
  * skipped without a key.
  */
@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Transcript } from '../src/types.ts';
-import { chunkPlan, findHoles, mergeChunks, transcribeVideo } from '../server/transcribe.ts';
+import { chunkPlan, findHoles, fromGroq, mergeChunks, transcribeVideo } from '../server/transcribe.ts';
 
 const sample = join(import.meta.dirname, 'fixtures', 'sample.mp3');
 const env = join(import.meta.dirname, '..', '.env');
@@ -67,6 +67,14 @@ test('speech Whisper skipped is found, but silence and pauses are not', () => {
   );
   // Short pauses between words are no hole.
   assert.deepEqual(findHoles([word(0), word(1.2), word(2.4)], 2.8, []), []);
+});
+
+test('a segment without word timestamps is recovered without repeating timed speech', () => {
+  const t = fromGroq({
+    words: [{ word: 'Hi', start: 0.1, end: 0.4 }, { word: 'bad', start: 3, end: 2 }],
+    segments: [{ text: 'Hi', start: 0, end: 1 }, { text: 'नमस्ते दोस्तों', start: 2, end: 3 }],
+  });
+  assert.deepEqual(t.words.map((w) => [w.word, w.start]), [['Hi', 0.1], ['नमस्ते', 2], ['दोस्तों', 2.5]]);
 });
 
 test('transcribes a sample file with Groq, word by word', { skip: !key && 'GROQ_API_KEY not set', timeout: 60_000 }, async () => {

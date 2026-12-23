@@ -3,7 +3,6 @@ dist
 .env
 .env.local
 .cache
-public/mediapipe
 .next
 next-env.d.ts
 .next-*

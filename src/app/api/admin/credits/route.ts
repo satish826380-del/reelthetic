@@ -27,7 +27,8 @@ import {
   unlockBundle, unlockedStyles, unlockStyle,
 } from '../../../../../server/credits.ts';
 import { all, one } from '../../../../../server/db/index.ts';
-import { limit } from '../../../../../server/ratelimit.ts';
+import { readJson } from '../../../../../server/body.ts';
+import { clientIp, limit } from '../../../../../server/ratelimit.ts';
 import { listStyles, styleExists } from '../../../../../server/styles.ts';
 
 export const runtime = 'nodejs';
@@ -76,15 +77,12 @@ const summary = async (uid: string) => ({ ...(await creditStatus(uid)), unlocked
 
 export const POST = handle(async (request: Request) => {
   if (!creditsEnabled()) throw new HttpError(404, 'Not found.');
-  // Few calls a minute, counted before the secret check, so the secret can't be guessed by trying many.
-  try {
-    limit('admin:credits', 30, 60);
-  } catch {
-    throw new HttpError(429, 'Too many requests. Wait a minute.');
-  }
+  // Few calls a minute, counted before the secret check, so the secret can't be guessed by trying many. Counted
+  // per address, so a stranger trying can't lock you out.
+  await limit(`admin:${clientIp(request)}`, 30, 60);
   if (!isAdmin(request)) throw new HttpError(404, 'Not found.');
 
-  const b = (await request.json().catch(() => ({}))) as Body;
+  const b: Body = await readJson(request);
   const action = typeof b.action === 'string' ? b.action : '';
 
   switch (action) {

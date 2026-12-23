@@ -78,16 +78,16 @@ export async function importPreset(raw: Record<string, unknown>, meta: { descrip
   return { preset_id: id, version, name, unmatched_sfx: unmatched };
 }
 
-/** The newest version of every style. */
+/** The newest version of every style, without the presets themselves: they are large and no list shows them. */
 export async function listStyles() {
-  return (await all<StyleRow>(
-    `SELECT s.* FROM style_presets s
+  return (await all<Omit<StyleRow, 'preset'>>(
+    `SELECT s.preset_id, s.version, s.name, s.description, s.preview_image_url, s.preview_video_url, s.unmatched_sfx FROM style_presets s
      WHERE s.version = (SELECT MAX(version) FROM style_presets x WHERE x.preset_id = s.preset_id)
      ORDER BY s.preset_id`,
   )).map(styleSummary);
 }
 
-export const styleSummary = (r: StyleRow) => ({
+export const styleSummary = (r: Omit<StyleRow, 'preset'>) => ({
   style_id: r.preset_id,
   version: r.version,
   name: r.name,

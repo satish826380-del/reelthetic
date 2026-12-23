@@ -30,14 +30,11 @@
     "next-env.d.ts",
     "src",
     "server",
-    "worker",
     "tests",
     "tailwind.config.ts",
     "next.config.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    ".next-bench/types/**/*.ts",
-    ".next-bench/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

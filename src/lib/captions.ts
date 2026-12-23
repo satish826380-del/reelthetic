@@ -1,12 +1,9 @@
-import type { CaptionStyle, Clip, Transform, Word } from '../types';
-import { transformAt } from './clips.ts';
-import { activeMotion } from './motionStyles.ts';
+import type { Caption, CaptionStyle, Word } from '../types';
 import { clamp } from './utils.ts';
-import { TREND_LOOKS, TREND_GROUPS, TREND_FONTS } from './trendCaptions.ts';
+import { TREND_LOOKS, TREND_FONTS } from './trendCaptions.ts';
 
 /**
- * The caption looks, drawn to canvas by this one file in the preview, the style
- * picker and the exported video, so what you see is what you get.
+ * The caption looks, drawn to canvas for the caption card in the home page's footer.
  *
  * Each caption is a "beat": its words, when each is said, and one hero word
  * (the one that carries the meaning; wrap a word in *stars* to choose it).
@@ -107,7 +104,7 @@ export function loadCaptionFonts() {
   return fontsReady ??= Promise.allSettled(CAPTION_FONTS.map((f) => document.fonts.load(f, 'Aa क')));
 }
 
-type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+type Ctx = CanvasRenderingContext2D;
 
 function setFont(c: Ctx, f: Font, size: number, tracking = 0) {
   c.font = `${f.italic ? 'italic ' : ''}${f.weight} ${size}px ${f.family}`;
@@ -369,7 +366,7 @@ function draw(c: Ctx, l: Laid, local: number, k: number): boolean {
   return true;
 }
 
-export function hexAlpha(hex: string, a: number) {
+function hexAlpha(hex: string, a: number) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
 }
@@ -378,14 +375,14 @@ export function hexAlpha(hex: string, a: number) {
 
 export const tokens = (text: string) => text.split(/\s+/).filter(Boolean);
 /** Caption text as shown, without the *stars* that mark the hero word. */
-export const plain = (text: string) => text.replace(/\*/g, '');
+const plain = (text: string) => text.replace(/\*/g, '');
 
-export const STOP = new Set(
+const STOP = new Set(
   ('a an the and or but so because if then than that this these those to of in on at by for from with about into over under up down out off as is am are was were be been being do does did have has had will would can could should may might must ' +
     'i me my mine you your yours he him his she her it its we us our they them their what which who whom how when where why not no just very really like um uh oh yeah okay ok well also too here there all some any every each one get got thing things way lot kind something everything nothing actually end go going gonna wanna let lets let\'s i\'m you\'re it\'s that\'s don\'t can\'t won\'t i\'ll we\'re they\'re')
     .split(' '),
 );
-export const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+const bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
 
 /** The word that carries the meaning. A word in *stars* always wins. */
 function pickHero(words: string[]) {
@@ -406,9 +403,9 @@ function pickHero(words: string[]) {
   return best;
 }
 
-/** When each word is said, in seconds from the start of the clip. */
-export function wordTimes(clip: Clip): Word[] {
-  const all = tokens(clip.text ?? '');
+/** When each word is said, in seconds from the start of the caption. */
+function wordTimes(clip: Caption): Word[] {
+  const all = tokens(clip.text);
   if (clip.words?.length === all.length) return clip.words.map((w, i) => ({ ...w, text: all[i] }));
   const step = (clip.duration * 0.8) / Math.max(1, all.length);
   return all.map((text, i) => ({ text, start: i * step, end: (i + 1) * step }));
@@ -640,8 +637,6 @@ export interface Look {
   build: (b: Beat, c: Ctx) => El[];
 }
 
-export const CAPTION_GROUPS = ['Depth sandwich', 'Hook stack', 'Editorial', ...TREND_GROUPS];
-
 export const CAPTION_PRESETS: Look[] = [
   { id: 'sandwich', name: 'Sky', group: 'Depth sandwich', anchor: [0.5, 0.31], palettes: ['sky'], depth: true, build: sandwich },
   { id: 'sandwich-ice', name: 'Ice', group: 'Depth sandwich', anchor: [0.5, 0.31], palettes: ['ice'], depth: true, build: sandwich },
@@ -657,14 +652,13 @@ export const CAPTION_PRESETS: Look[] = [
   ...TREND_LOOKS,
 ];
 
-export const presetOf = (id?: CaptionStyle) => CAPTION_PRESETS.find((p) => p.id === id) ?? CAPTION_PRESETS[0];
-export const palettesOf = (id?: CaptionStyle) => presetOf(id).palettes.map((p) => ({ id: p, stops: PALETTES[p] }));
-const paletteOf = (clip: Clip) => {
+const presetOf = (id: CaptionStyle) => CAPTION_PRESETS.find((p) => p.id === id) ?? CAPTION_PRESETS[0];
+const paletteOf = (clip: Caption) => {
   const options = presetOf(clip.captionStyle).palettes;
   return (options.find((p) => p === clip.color) ?? options[0] ?? 'gold') as Palette;
 };
 
-function elements(c: Ctx, clip: Clip, local: number, W: number, H: number) {
+function elements(c: Ctx, clip: Caption, local: number, W: number, H: number) {
   const timed = wordTimes(clip);
   const words = timed.map((w) => ({ ...w, text: plain(w.text) }));
   if (!words.some((w) => w.text)) return [];
@@ -680,108 +674,8 @@ function elements(c: Ctx, clip: Clip, local: number, W: number, H: number) {
     .map((l) => ({ ...l, left: clamp(l.left, lo, hi - l.w) }));
 }
 
-let scratch: CanvasRenderingContext2D | null = null;
-const measurer = () => (scratch ??= document.createElement('canvas').getContext('2d')!);
-
-/** A caption's box in a W × H frame, around its anchor, before its own transform. */
-export function measureCaption(clip: Clip, local: number, W: number, H: number) {
-  const laid = elements(measurer(), clip, local, W, H);
-  const [ax, ay] = presetOf(clip.captionStyle).anchor;
-  if (!laid.length) return { x0: -20, x1: 20, y0: -10, y1: 10, ax, ay };
-  const b = laid.map(bounds);
-  return { x0: Math.min(...b.map((r) => r.x0)), x1: Math.max(...b.map((r) => r.x1)), y0: Math.min(...b.map((r) => r.y0)), y1: Math.max(...b.map((r) => r.y1)), ax, ay };
-}
-
-/** Keep the user's position when it fits. The renderer reserves the lower 40% for speech. */
-export function fitBelowGraphic(t: Transform, box: ReturnType<typeof measureCaption>, W: number, H: number, top: number) {
-  const { x0, x1, y0, y1, ax, ay } = box;
-  const a = t.rotation * Math.PI / 180;
-  const cos = Math.cos(a), sin = Math.sin(a);
-  const width = Math.abs((x1 - x0) * cos) + Math.abs((y1 - y0) * sin);
-  const height = Math.abs((x1 - x0) * sin) + Math.abs((y1 - y0) * cos);
-  const scale = Math.min(t.scale, 0.84 * W / width, (0.89 - top) * H / height);
-  const dx = ((x0 + x1) * cos - (y0 + y1) * sin) * scale / (2 * W);
-  const dy = ((x0 + x1) * sin + (y0 + y1) * cos) * scale / (2 * H);
-  const rx = width * scale / (2 * W), ry = height * scale / (2 * H);
-  const x = clamp(t.x, (0.08 + rx - ax - dx) * 100, (0.92 - rx - ax - dx) * 100);
-  const y = clamp(t.y, (top + ry - ay - dy) * 100, (0.89 - ry - ay - dy) * 100);
-  return { ...t, x, y, scale };
-}
-
-/** Preview, hit testing and export all use the same source-time decision. Never edit the timeline. */
-export function captionsForFrame(shot: Clip | undefined, now: number, captions: Clip[], W: number, H: number): Clip[] {
-  if (!captions.length || !shot || !activeMotion(shot, now)) return captions;
-  // Older full-frame renders have no reserved space.
-  if (!shot.motion?.showCaptions) return [];
-  const video = transformAt(shot, now - shot.start);
-  const aspect = shot.motion.aspect === '16:9' ? 16 / 9 : shot.motion.aspect === '1:1' ? 1 : 9 / 16;
-  const cover = Math.max(1, W / H / aspect) * video.scale;
-  const top = Math.max(0.61, 0.55 + video.y / 100 + cover * (0.06 + 0.29 * Math.abs(Math.sin(video.rotation * Math.PI / 180))));
-  if (top > 0.79 || Math.abs(video.rotation) > 90) return [];
-  const clip = captions.reduce((a, b) => a.start > b.start ? a : b);
-  const local = now - clip.start;
-  const transform = fitBelowGraphic(transformAt(clip, local), measureCaption(clip, local, W, H), W, H, top);
-  return [{ ...clip, keyframes: [], transform }];
-}
-
-/** Moves the canvas to where a transformed layer sits. Captions pass their look's anchor. */
-export function place(c: Ctx, t: Transform, W: number, H: number, anchor: [number, number] = [0.5, 0.5]) {
-  c.translate(anchor[0] * W + (t.x / 100) * W, anchor[1] * H + (t.y / 100) * H);
-  c.rotate((t.rotation * Math.PI) / 180);
-  c.scale(t.scale, t.scale);
-}
-
-/** Keep each preset’s default until the user chooses a layer. */
-export const layerOf = (clip: Pick<Clip, 'layer' | 'captionStyle'>) => clip.layer ?? (presetOf(clip.captionStyle).depth ? 'behind' : 'front');
-
-export const hasDepth = (clip: Clip) => layerOf(clip) === 'behind' && !!clip.text?.trim();
-
-/**
- * Draws one caption at `local` seconds into its clip. `part` picks the elements
- * behind the speaker or in front, so a cut-out of the person can go between them.
- */
-/** Returns how many elements were painted. */
-export function drawCaption(c: Ctx, clip: Clip, local: number, W: number, H: number, part: 'all' | 'behind' | 'front' = 'all'): number {
-  if (!clip.text?.trim()) return 0;
-  let painted = 0;
-  const t = transformAt(clip, local);
-  c.save();
-  const preset = presetOf(clip.captionStyle);
-  place(c, t, W, H, preset.anchor);
-  c.globalAlpha = clamp(t.opacity, 0, 1);
-  // Styles without a separate emphasis layer move the entire caption together.
-  const behind = layerOf(clip) === 'behind';
-  const back = (l: Laid) => behind && (!preset.depth || !!l.el.behind);
-  for (const l of elements(c, clip, local, W, H)) if ((part === 'all' || (part === 'behind') === back(l)) && draw(c, l, local, t.scale)) painted++;
-  c.restore();
-  return painted;
-}
-
-/**
- * A key that changes exactly when the caption would look different at `local`: what is laid out and
- * where, plus the output frame for any element that is mid-animation. A caption whose animations have
- * all settled keeps the same key, so the preview reuses its cached layer instead of drawing it again.
- */
-export function captionState(clip: Clip, local: number, W: number, H: number, fps = 30): string {
-  if (!clip.text?.trim()) return '-';
-  const t = transformAt(clip, local);
-  const frame = Math.floor(local * fps);
-  const within = (at: number, dur: number) => local >= at && local < at + dur;
-  const out: string[] = [`${t.x},${t.y},${t.scale},${t.rotation},${t.opacity}`];
-  for (const l of elements(measurer(), clip, local, W, H)) {
-    const { el } = l;
-    let phase = '';
-    if (el.in) phase += local < el.in.at ? 'i0' : within(el.in.at, el.in.dur) ? `i${frame}` : 'i1';
-    if (el.out) phase += local < el.out.at ? 'o0' : within(el.out.at, Math.max(0.001, el.out.dur)) ? `o${frame}` : 'o1';
-    if (el.shine && local >= el.shine.at && local <= el.shine.at + el.shine.dur) phase += `s${frame}`;
-    for (const p of l.parts) if (p.at !== undefined) phase += local < p.at ? '0' : within(p.at, 0.2) ? `w${frame}` : '1';
-    out.push(`${l.parts.map((p) => p.text).join('')}@${l.left.toFixed(1)},${el.y.toFixed(1)},${l.size.toFixed(1)}:${phase}`);
-  }
-  return out.join('|');
-}
-
 /** A look drawn as a sample, fitted to a W × H card. Laid out as for a 9:16 reel. */
-export function drawSample(c: Ctx, clip: Clip, local: number, W: number, H: number) {
+export function drawSample(c: Ctx, clip: Caption, local: number, W: number, H: number) {
   const laid = elements(c, clip, clip.duration, 360, 640);
   if (!laid.length) return;
   const b = laid.map(bounds);
@@ -795,10 +689,4 @@ export function drawSample(c: Ctx, clip: Clip, local: number, W: number, H: numb
   c.scale(k, k);
   for (const l of elements(c, clip, local, 360, 640)) draw(c, l, local, k);
   c.restore();
-}
-
-/** Keeps word timing through a text edit when the number of words hasn't changed. */
-export function retext(words: Word[] | undefined, text: string): Word[] | undefined {
-  const all = tokens(text);
-  return words?.length === all.length ? words.map((w, i) => ({ ...w, text: all[i] })) : undefined;
 }

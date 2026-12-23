@@ -10,7 +10,7 @@ import { cx } from '../../lib/utils';
 import { RevealText } from './Reveal';
 
 const STEPS = [
-  { icon: Plug, title: 'Connect Claude', text: 'Sign up, then add the Reelthetic connector in Claude (Settings → Connectors). Your dashboard shows the address.' },
+  { icon: Plug, title: 'Connect Claude', text: 'Sign up, then press “How to connect to Claude” on your dashboard. It shows each step on a laptop and a phone.' },
   { icon: Palette, title: 'Pick a style', text: 'Watch the styles above and press Copy on the one you like.' },
   { icon: Upload, title: 'Attach your video', text: 'In a new Claude chat, attach one raw talking-head video of up to 3 minutes and send the message below.' },
   { icon: MessageSquareText, title: 'Say yes to the cost', text: 'Claude tells you how many credits it takes and your balance, and waits for your yes.' },
@@ -26,7 +26,7 @@ function Up({ delay = 0, className, children }: { delay?: number; className?: st
 }
 
 export function HowToUse({ onStart }: { onStart: () => void }) {
-  const [styleId, setStyleId] = useState((PLAYABLE_STYLES.find((s) => s.id === 'r7-poster-behind-head') ?? PLAYABLE_STYLES[0]).id);
+  const [styleId, setStyleId] = useState((PLAYABLE_STYLES.find((s) => s.id === 'r1-blue-depth-word') ?? PLAYABLE_STYLES[0]).id);
   const [copied, setCopied] = useState(false);
   const style = PLAYABLE_STYLES.find((s) => s.id === styleId) ?? PLAYABLE_STYLES[0];
   const prompt = `Edit this video in Reelthetic style ${style.id}`;
@@ -47,7 +47,7 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
   };
 
   return (
-    <section id="start" aria-labelledby="start-title" className="mx-auto max-w-[1440px] scroll-mt-20 px-4 pt-24 md:px-6 md:pt-32">
+    <section id="start" aria-labelledby="start-title" className="mx-auto max-w-[1440px] scroll-mt-20 px-4 pt-16 md:px-6 md:pt-32">
       <div className="grid gap-6 lg:grid-cols-2 lg:items-end">
         <h2 id="start-title" className="hero-title text-[clamp(34px,4.4vw,64px)] leading-[1.02]">
           <RevealText inView text="How to use it" />
@@ -57,16 +57,16 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
         </p>
       </div>
 
-      <ol className="mt-12 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+      <ol className="mt-8 grid md:mt-12 gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {STEPS.map((s, i) => (
-          <Up key={s.title} delay={i * 0.06} className="card-lift relative flex min-h-[200px] flex-col rounded-[22px] p-5">
+          <Up key={s.title} delay={i * 0.06} className="card-lift relative flex flex-col sm:min-h-[200px] rounded-[22px] p-5">
             <div className="flex items-center justify-between">
               <span className="tnum grid size-8 place-items-center rounded-full bg-[linear-gradient(180deg,#00335B,#0A9DFF)] text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,.45)]">
                 {i + 1}
               </span>
               <s.icon size={19} className="text-white/45" aria-hidden />
             </div>
-            <h3 className="mt-auto pt-6 text-[18px] font-medium tracking-[-0.01em]">{s.title}</h3>
+            <h3 className="mt-auto pt-4 text-[18px] sm:pt-6 font-medium tracking-[-0.01em]">{s.title}</h3>
             <p className="mt-1.5 text-[14px] leading-snug text-white/60">{s.text}</p>
           </Up>
         ))}
@@ -85,7 +85,7 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
                 aria-checked={s.id === styleId}
                 onClick={() => setStyleId(s.id)}
                 className={cx(
-                  'flex h-8 items-center gap-2 rounded-full pl-1 pr-3 text-[13px] transition-colors',
+                  'tap flex h-8 items-center gap-2 rounded-full pl-1.5 pr-3 md:pl-1 text-[13px] transition-colors',
                   s.id === styleId ? 'bg-white/[.14] text-primary shadow-rim' : 'bg-white/[.045] text-white/65 hover:bg-white/[.08] hover:text-primary',
                 )}
               >

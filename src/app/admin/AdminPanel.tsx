@@ -491,7 +491,7 @@ function Refunds({ run, done }: { run: Run; done: Done }) {
     <ul className="grid gap-3 md:grid-cols-2">
       {refunds.map((r) => (
         <li key={r.id} className="card-lift space-y-1.5 rounded-[18px] p-4 text-[13.5px]">
-          <p className="font-medium">{r.email}</p>
+          <p className="break-all font-medium">{r.email}</p>
           <p className="text-secondary">
             {r.video_name || 'Video'} · {r.style_id} · {Math.round(Number(r.duration_s))} s · {r.credits} credit{r.credits === 1 ? '' : 's'} · asked {day(r.refund_requested_at)}
           </p>

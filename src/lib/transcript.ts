@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { romanize } from './romanize';
 import { NoSound, OVERLAP, speechAudio } from './speechAudio';
 import type { Transcript, TranscriptWord } from '../types';
@@ -20,6 +19,8 @@ export interface Ask {
   /** A name from the language menu, "auto" or "hinglish". */
   language: string;
   accuracy: 'fast' | 'better';
+  /** The upload link's token: only a link that is still waiting may send audio. */
+  token: string;
   /** Spelling hints for Whisper (names, brands). */
   prompt?: string;
 }
@@ -35,29 +36,6 @@ export class TranscriptError extends Error {
 }
 
 export type TranscriptStage = 'extracting' | 'uploading' | 'transcribing';
-
-export async function hasSpeechServer() {
-  try {
-    // The first request in development waits for the route to compile, so give it time.
-    return (await fetch('/api/transcribe', { cache: 'no-store', signal: AbortSignal.timeout(30000) })).status === 204;
-  } catch {
-    return false;
-  }
-}
-
-/** True once the transcription server is known to be there, false if it isn't, null while asking. */
-export function useSpeechServer() {
-  const [there, setThere] = useState<boolean | null>(null);
-  useEffect(() => void hasSpeechServer().then(setThere), []);
-  return there;
-}
-
-/** What the user is told about where their sound goes. */
-export function privacyNote(server: boolean | null) {
-  if (server === null) return 'Checking transcription availability…';
-  if (server) return 'Only the sound is taken out of your video and sent for transcription (Groq Whisper). The video stays on your device.';
-  return 'Transcription isn’t available right now: the server has no Groq key or can’t be reached.';
-}
 
 /**
  * Transcribes one video or audio file: its sound is taken out here in the browser, sent to
@@ -111,7 +89,7 @@ async function sendAudio(audio: Blob, ask: Ask, onStage: (stage: TranscriptStage
   onStage('uploading', null);
   let res: Response;
   try {
-    res = await fetch(`/api/transcribe?${query}`, { method: 'POST', body: audio, signal, headers: { 'Content-Type': audio.type || 'application/octet-stream' } });
+    res = await fetch(`/api/transcribe?${query}`, { method: 'POST', body: audio, signal, headers: { 'Content-Type': audio.type || 'application/octet-stream', 'X-Upload-Token': ask.token } });
   } catch {
     signal.throwIfAborted();
     throw new TranscriptError('The transcription server can’t be reached. Check your connection and try again.', 'network');

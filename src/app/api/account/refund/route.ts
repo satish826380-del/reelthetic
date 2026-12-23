@@ -5,6 +5,7 @@
  */
 import { HttpError, handle, requireUser } from '../../../../../server/auth.ts';
 import { creditsEnabled, ownEdit, REFUND_DAYS, requestRefund } from '../../../../../server/credits.ts';
+import { readJson } from '../../../../../server/body.ts';
 import { limit } from '../../../../../server/ratelimit.ts';
 
 export const runtime = 'nodejs';
@@ -13,12 +14,8 @@ export const dynamic = 'force-dynamic';
 export const POST = handle(async (request: Request) => {
   if (!creditsEnabled()) throw new HttpError(404, 'Not found.');
   const user = await requireUser(request);
-  try {
-    limit(`refund:${user.id}`, 10, 3600);
-  } catch {
-    throw new HttpError(429, 'Too many refund requests. Try again later.');
-  }
-  const b = (await request.json().catch(() => ({}))) as { edit_id?: unknown; reason?: unknown };
+  await limit(`refund:${user.id}`, 10, 3600);
+  const b = await readJson(request);
   const reason = typeof b.reason === 'string' ? b.reason.trim().slice(0, 500) : '';
   if (reason.length < 5) throw new HttpError(400, 'Say in a few words what went wrong.');
 

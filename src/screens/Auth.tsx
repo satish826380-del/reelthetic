@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { useEffect, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
-import { Footage } from '../components/Footage';
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { IconButton } from '../components/ui/IconButton';
 import { Wordmark } from '../components/Wordmark';
 import { useLoopTime } from '../hooks/useLoopTime';
-import type { SceneId } from '../lib/scenes';
+import { drawScene, type SceneId } from '../lib/scenes';
 import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
 import { useSession } from '../store/session';
@@ -153,6 +152,15 @@ export function Auth({ mode }: { mode: Mode }) {
   );
 }
 
+function Scene({ id, time }: { id: SceneId; time: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = canvas.current?.getContext('2d');
+    if (c) drawScene(c, id, time, 620, 760);
+  }, [id, time]);
+  return <canvas ref={canvas} width={620} height={760} className="block size-full object-cover" />;
+}
+
 /** A reel that answers the form: its shot and caption follow whichever field you're in. */
 function AuthReel({ scene, say }: { scene: SceneId; say: string }) {
   const t = useLoopTime(!useReducedMotion(), 2);
@@ -162,7 +170,7 @@ function AuthReel({ scene, say }: { scene: SceneId; say: string }) {
     <aside aria-hidden className="relative h-[26dvh] min-h-[150px] shrink-0 overflow-hidden rounded-[24px] bg-black shadow-rim lg:order-last lg:h-full lg:rounded-[36px]">
       <AnimatePresence initial={false}>
         <motion.div key={scene} initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.7 }} className="absolute inset-0">
-          <Footage scene={scene} time={2 + t} width={620} height={760} />
+          <Scene id={scene} time={2 + t} />
         </motion.div>
       </AnimatePresence>
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/20" />
@@ -182,8 +190,7 @@ function AuthReel({ scene, say }: { scene: SceneId; say: string }) {
           ))}
         </motion.p>
       </AnimatePresence>
-      
-    </aside>
+          </aside>
   );
 }
 

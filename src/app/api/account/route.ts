@@ -12,12 +12,16 @@ import { publicOrigin } from '../../../../server/oauth.ts';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** Where the site is live. Claude connects from the internet, so a copy running on this computer shows this address. */
+const LIVE_ORIGIN = 'https://reelthetic.vercel.app';
+const isLocal = (origin: string) => /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(new URL(origin).hostname);
+
 const NO_STORE = { headers: { 'Cache-Control': 'no-store' } };
 
 export const GET = handle(async (request: Request) => {
   const user = await requireUser(request);
   const origin = publicOrigin(request);
-  const mcp_url = `${origin}/api/mcp`;
+  const mcp_url = `${isLocal(origin) ? LIVE_ORIGIN : origin}/api/mcp`;
   // Before credits are switched on there is nothing to show but how to connect Claude.
   if (!creditsEnabled()) return Response.json({ credits: false, mcp_url, pricing: PRICING }, NO_STORE);
 

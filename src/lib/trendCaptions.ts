@@ -28,7 +28,7 @@ export const TREND_FONTS = [
   'italic 40px "Instrument Serif"', '40px Yellowtail', '600 40px Mukta', '800 40px Mukta', '40px "Tiro Devanagari Hindi"',
 ];
 
-export const TREND_GROUPS = ['Clean & premium', 'Bold hooks', 'Glow & motion'];
+
 
 /* ---------- The looks, as numbers ---------- */
 

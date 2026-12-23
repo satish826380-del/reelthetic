@@ -8,7 +8,7 @@ import { z } from 'zod';
 import type { User } from '../auth.ts';
 import { exec, one } from '../db/index.ts';
 import { getTranscription, MAX_AUDIO_BYTES, startTranscription } from '../audioTranscripts.ts';
-import { limit } from '../ratelimit.ts';
+import { limit, limitHere } from '../ratelimit.ts';
 import { listSfx } from '../sfx.ts';
 import { compactPreset, getStyle, listStyles, styleExists } from '../styles.ts';
 import {
@@ -47,8 +47,8 @@ export function buildServer(ctx: McpContext) {
   const guard = <A>(tool: string, fn: (args: A) => unknown | Promise<unknown>, perHour?: number) => async (args: A) => {
     const t0 = Date.now();
     try {
-      limit(`mcp:${user.id}`, 120, 60);
-      if (perHour) limit(`mcp:${user.id}:${tool}`, perHour, 3600);
+      limitHere(`mcp:${user.id}`, 120, 60);
+      if (perHour) await limit(`mcp:${user.id}:${tool}`, perHour, 3600);
       const out = await fn(args);
       await log(ctx, tool, true, null, Date.now() - t0);
       return out as ReturnType<typeof text>;

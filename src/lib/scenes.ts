@@ -1,8 +1,8 @@
 /**
- * Mock footage. Each scene is a small black-and-white animation drawn to a
- * canvas, so the editor has moving pictures without shipping video files.
+ * The moving pictures beside the sign-in form. Each scene is a small black-and-white animation
+ * drawn to a canvas, so no video has to load.
  */
-export type SceneId = 'skyline' | 'driver' | 'tunnel' | 'road' | 'waves' | 'gauge' | 'vinyl' | 'type';
+export type SceneId = 'skyline' | 'driver' | 'tunnel' | 'road' | 'waves';
 
 type Ctx = CanvasRenderingContext2D;
 type Draw = (c: Ctx, t: number, w: number, h: number) => void;
@@ -212,108 +212,7 @@ const waves: Draw = (c, t, w, h) => {
   }
 };
 
-const gauge: Draw = (c, t, w, h) => {
-  const u = Math.min(w, h);
-  const cx = w / 2;
-  const cy = h * 0.5;
-  const r = u * 0.4;
-  sky(c, w, h, [8, 24, 8]);
-  glow(c, cx, cy, u * 0.7, 255, 0.12);
-  disc(c, cx, cy, r * 1.08, g(12));
-  const a0 = Math.PI * 0.75;
-  for (let i = 0; i <= 40; i++) {
-    const a = a0 + (i / 40) * Math.PI * 1.5;
-    const big = i % 5 === 0;
-    c.strokeStyle = g(big ? 245 : 120);
-    c.lineWidth = u * (big ? 0.011 : 0.005);
-    c.beginPath();
-    c.moveTo(cx + Math.cos(a) * r * (big ? 0.82 : 0.89), cy + Math.sin(a) * r * (big ? 0.82 : 0.89));
-    c.lineTo(cx + Math.cos(a) * r * 0.96, cy + Math.sin(a) * r * 0.96);
-    c.stroke();
-  }
-  const k = 0.55 + Math.sin(t * 1.1) * 0.2 + Math.sin(t * 9) * 0.006;
-  const a = a0 + k * Math.PI * 1.5;
-  c.strokeStyle = g(255);
-  c.lineWidth = u * 0.014;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(cx - Math.cos(a) * r * 0.12, cy - Math.sin(a) * r * 0.12);
-  c.lineTo(cx + Math.cos(a) * r * 0.76, cy + Math.sin(a) * r * 0.76);
-  c.stroke();
-  c.lineCap = 'butt';
-  disc(c, cx, cy, r * 0.09, g(220));
-  c.fillStyle = g(250);
-  c.font = `600 ${u * 0.1}px "Geist Variable", sans-serif`;
-  c.textAlign = 'center';
-  c.fillText(String(Math.round(k * 160)), cx, cy + r * 0.55);
-};
-
-const vinyl: Draw = (c, t, w, h) => {
-  const u = Math.min(w, h);
-  const cx = w * 0.5;
-  const cy = h * 0.54;
-  const r = u * 0.62;
-  sky(c, w, h, [150, 196, 120]);
-  disc(c, cx + u * 0.02, cy + u * 0.03, r, g(0, 0.35));
-  disc(c, cx, cy, r, g(14));
-  c.lineWidth = 1;
-  for (let i = 6; i < 22; i++) {
-    c.strokeStyle = g(60, 0.7);
-    c.beginPath();
-    c.arc(cx, cy, (r * i) / 22, 0, Math.PI * 2);
-    c.stroke();
-  }
-  for (const o of [0, Math.PI]) {
-    c.fillStyle = g(255, 0.12);
-    c.beginPath();
-    c.moveTo(cx, cy);
-    c.arc(cx, cy, r, o + 0.5 + Math.sin(t) * 0.04, o + 0.95);
-    c.fill();
-  }
-  disc(c, cx, cy, r * 0.28, g(228));
-  c.save();
-  c.translate(cx, cy);
-  c.rotate(t * 3.4);
-  c.fillStyle = g(30);
-  c.fillRect(-r * 0.17, -r * 0.13, r * 0.34, r * 0.035);
-  c.fillRect(-r * 0.1, r * 0.1, r * 0.2, r * 0.025);
-  c.restore();
-  disc(c, cx, cy, r * 0.025, g(20));
-  c.strokeStyle = g(242);
-  c.lineWidth = u * 0.025;
-  c.beginPath();
-  c.moveTo(w * 0.92, h * 0.08);
-  c.lineTo(w * 0.86, h * 0.36);
-  c.lineTo(cx + r * 0.42, cy - r * 0.5 + Math.sin(t * 6) * 1.5);
-  c.stroke();
-};
-
-const WORDS = ['SAY', 'IT', 'LOUD', 'ONCE', 'MORE'];
-const type: Draw = (c, t, w, h) => {
-  const beat = Math.floor(t * 2.2);
-  const p = t * 2.2 - beat;
-  const inv = beat % 2 === 1;
-  c.fillStyle = g(inv ? 240 : 10);
-  c.fillRect(0, 0, w, h);
-  const word = WORDS[mod(beat, WORDS.length)];
-  c.fillStyle = g(inv ? 10 : 245);
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.font = `900 100px "Geist Variable", sans-serif`;
-  const size = ((w * 0.84) / c.measureText(word).width) * 100;
-  const pop = 1 + Math.max(0, 0.3 - p) * 0.6;
-  c.font = `900 ${size * pop}px "Geist Variable", sans-serif`;
-  const rows = Math.ceil(h / size);
-  for (let i = -rows; i <= rows; i++) {
-    c.globalAlpha = i === 0 ? 1 : 0.1;
-    c.fillText(word, w / 2, h / 2 + i * size * 0.86);
-  }
-  c.globalAlpha = 1;
-  c.textBaseline = 'alphabetic';
-};
-
-const SCENES: Record<SceneId, Draw> = { skyline, driver, tunnel, road, waves, gauge, vinyl, type };
-export const SCENE_IDS = Object.keys(SCENES) as SceneId[];
+const SCENES: Record<SceneId, Draw> = { skyline, driver, tunnel, road, waves };
 
 let grain: HTMLCanvasElement | null = null;
 function grainTile() {
@@ -345,20 +244,4 @@ export function drawScene(c: Ctx, id: SceneId, t: number, w: number, h: number) 
     for (let x = ox; x < w; x += 128) for (let y = oy; y < h; y += 128) c.drawImage(tile, x, y);
   }
   c.restore();
-}
-
-/** Small cached still, used by timeline filmstrips. */
-const stills = new Map<string, HTMLCanvasElement>();
-export function sceneStill(id: SceneId, t: number, w: number, h: number) {
-  const key = `${id}:${t.toFixed(1)}:${w}x${h}`;
-  let cv = stills.get(key);
-  if (!cv) {
-    cv = document.createElement('canvas');
-    cv.width = w;
-    cv.height = h;
-    drawScene(cv.getContext('2d')!, id, t, w, h);
-    if (stills.size > 600) stills.clear();
-    stills.set(key, cv);
-  }
-  return cv;
 }

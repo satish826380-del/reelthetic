@@ -31,20 +31,6 @@
         "5175"
       ],
       "port": 5175
-    },
-    {
-      "name": "reelthetic-bench",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": [
-        "next",
-        "start",
-        "--port",
-        "5176"
-      ],
-      "env": {
-        "NEXT_DIST_DIR": ".next-bench"
-      },
-      "port": 5176
     }
   ]
 }

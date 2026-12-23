@@ -1,12 +1,12 @@
 'use client';
 
 /**
- * The signed-in home (/app): credits, how to edit a video with Claude, recent edits (with refund requests), the
- * referral link, the styles and the credit history. Nothing is rendered or exported here: Claude edits the video in the chat and sends the MP4 back.
+ * The signed-in home (/app): the "How to connect to Claude" button, the styles, credits, recent edits (with refund
+ * requests), the referral link and the credit history. Nothing is rendered or exported here: Claude edits the video in the chat and sends the MP4 back.
  * Data comes from /api/account and /api/styles, which only ever return the signed-in user's own rows.
  */
 import Link from 'next/link';
-import { Check, Copy, Gift, Lock, LogOut, Sparkles, Unlock, Volume2, VolumeX } from 'lucide-react';
+import { Check, Copy, Gift, Lock, LogOut, Unlock, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Wordmark } from '../components/Wordmark';
 import { STYLE_CARDS } from '../data/styles';
@@ -14,6 +14,7 @@ import { REF_KEY } from '../lib/referral';
 import { go, href } from '../lib/router';
 import { cx } from '../lib/utils';
 import { useSession } from '../store/session';
+import { ConnectGuide } from './ConnectGuide';
 
 type Access = 'basic' | 'premium' | 'unlocked';
 
@@ -64,15 +65,28 @@ interface Account {
   history?: HistoryRow[];
 }
 
+/** Low priority: browsers hold video downloads back while more important requests are running, and the reels come first. */
 const getJson = (url: string) =>
-  fetch(url, { credentials: 'include' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? 'Sign in again.' : 'Could not load your account.'))));
+  fetch(url, { credentials: 'include', priority: 'low' }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status === 401 ? 'Sign in again.' : 'Could not load your account.'))));
 
 const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+/**
+ * The site's own styles, shown at once so the reels never wait for the server. /api/styles then adds the
+ * Basic, Premium and Unlocked labels (and any style the site has no card for).
+ */
+const SITE_STYLES: Style[] = STYLE_CARDS.map((c) => ({
+  style_id: c.id,
+  name: c.name,
+  description: c.blurb,
+  preview_image_url: c.poster,
+  preview_video_url: c.video,
+}));
 
 export default function Dashboard() {
   const user = useSession((s) => s.user);
   const [account, setAccount] = useState<Account | null>(null);
-  const [styles, setStyles] = useState<Style[] | null>(null);
+  const [styles, setStyles] = useState<Style[]>(SITE_STYLES);
   const [error, setError] = useState<string | null>(null);
 
   const loadAccount = () => getJson('/api/account').then(setAccount).catch((e: Error) => setError(e.message));
@@ -108,8 +122,8 @@ export default function Dashboard() {
   return (
     <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <header className="sticky top-0 z-30 bg-bg/80 backdrop-blur-xl">
-        <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 md:px-6">
-          <Link href={href('home')} rel="home" className="rounded-md text-[23px]">
+        <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-4 md:px-6">
+          <Link href={href('home')} rel="home" className="tap inline-flex items-center rounded-md text-[23px]">
             <Wordmark />
           </Link>
           <div className="flex items-center gap-1.5">
@@ -121,35 +135,32 @@ export default function Dashboard() {
         </nav>
       </header>
 
-      <main className="mx-auto max-w-[1200px] space-y-10 px-4 pb-20 pt-4 md:px-6">
-        <h1 className="text-[28px] font-semibold tracking-tight md:text-[34px]">Hi {user?.name ?? 'there'}</h1>
+      <main className="mx-auto max-w-[1200px] space-y-8 px-4 md:space-y-10 pb-20 pt-4 md:px-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="break-words text-[28px] font-semibold leading-tight tracking-tight md:text-[34px]">Hi {user?.name ?? 'there'}</h1>
+            {/* One line kept free from the start, so the styles below don't jump when the account loads. */}
+            <p className="mt-1 min-h-[20px] text-[14px] leading-snug text-secondary">
+              {account && (account.credits ? `${account.balance} credit${account.balance === 1 ? '' : 's'} left` : 'Credits are coming soon. Until then, editing is free.')}
+            </p>
+          </div>
+          <ConnectGuide url={account?.mcp_url} />
+        </div>
         {error && <p role="alert" className="rounded-[14px] bg-red-500/10 px-4 py-3 text-[14px] text-red-300">{error}</p>}
 
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <Credits account={account} />
-          <Connect url={account?.mcp_url} />
-        </div>
-
+        <Styles styles={styles} />
+        {account?.credits && <Credits account={account} />}
         {account?.credits && <Edits edits={account.edits ?? []} refundDays={account.refund_days ?? 7} onChange={loadAccount} />}
         {account?.referral && account.pricing && <Invite referral={account.referral} bonus={account.pricing.bonus} />}
-        <Styles styles={styles} />
         {account?.credits && <History rows={account.history ?? []} />}
       </main>
     </div>
   );
 }
 
-function Credits({ account }: { account: Account | null }) {
-  if (!account) return <section aria-busy className="card-lift min-h-[220px] animate-pulse rounded-[24px]" />;
-  if (!account.credits)
-    return (
-      <section className="card-lift rounded-[24px] p-6">
-        <h2 className="text-[17px] font-semibold">Credits</h2>
-        <p className="mt-2 text-[14px] text-secondary">Credits are coming soon. Until then, editing with Claude is free.</p>
-      </section>
-    );
+function Credits({ account }: { account: Account }) {
   return (
-    <section aria-labelledby="credits-h" className="card-lift flex flex-col rounded-[24px] p-6">
+    <section aria-labelledby="credits-h" className="card-lift flex flex-col rounded-[24px] p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <h2 id="credits-h" className="text-[17px] font-semibold">Credits</h2>
         <span className="rounded-full bg-raised px-3 py-1 text-[12.5px] capitalize text-secondary">{account.plan} plan</span>
@@ -173,67 +184,25 @@ function Credits({ account }: { account: Account | null }) {
   );
 }
 
-function Connect({ url }: { url?: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    if (!url) return;
-    void navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
-  };
-  return (
-    <section aria-labelledby="connect-h" className="card-lift rounded-[24px] p-6">
-      <h2 id="connect-h" className="flex items-center gap-2 text-[17px] font-semibold">
-        <Sparkles size={17} className="text-accent" aria-hidden /> Edit a video with Claude
-      </h2>
-      <ol className="mt-4 space-y-4 text-[14px] leading-relaxed text-secondary">
-        <li>
-          <span className="font-medium text-primary">1. Connect Reelthetic once.</span> In Claude, open Settings, then Connectors, choose{' '}
-          <em>Add custom connector</em>, and paste this address. Then sign in with your Reelthetic account.
-          <div className="mt-2 flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-[10px] bg-well px-3 py-2 text-[13px] text-primary">{url ?? '…'}</code>
-            <button type="button" onClick={copy} disabled={!url} className="btn-outline h-9 shrink-0 px-3 !text-[13px]" aria-live="polite">
-              {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? 'Copied' : 'Copy'}
-            </button>
-          </div>
-        </li>
-        <li>
-          <span className="font-medium text-primary">2. Attach your raw video in a new chat.</span> Up to 3 minutes. Say which style you want,
-          for example <em>“Edit this in Reelthetic style r7”</em>.
-        </li>
-        <li>
-          <span className="font-medium text-primary">3. Say yes to the cost.</span> Claude tells you how many credits it takes and your
-          balance, and waits for your yes.
-        </li>
-        <li>
-          <span className="font-medium text-primary">4. Get your reel.</span> Claude checks preview frames, then sends the finished MP4 in
-          the chat. Changes to the same video are free for 48 hours.
-        </li>
-      </ol>
-    </section>
-  );
-}
-
 const BADGE: Record<Access, { label: string; cls: string; icon: typeof Lock | null }> = {
   basic: { label: 'Basic', cls: 'bg-white/10 text-white/80', icon: null },
   unlocked: { label: 'Unlocked', cls: 'bg-emerald-500/15 text-emerald-300', icon: Unlock },
   premium: { label: 'Premium', cls: 'bg-amber-400/15 text-amber-200', icon: Lock },
 };
 
-function Styles({ styles }: { styles: Style[] | null }) {
+function Styles({ styles }: { styles: Style[] }) {
   /** The one style video playing with sound; every other stays muted. */
   const [sound, setSound] = useState<string | null>(null);
   return (
     <section aria-labelledby="styles-h">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
         <h2 id="styles-h" className="text-[20px] font-semibold">Styles</h2>
         <p className="text-[13px] text-muted">Copy a style’s name and give it to Claude with your video. Premium styles unlock once, forever.</p>
       </div>
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {(styles ?? Array.from({ length: 4 }, () => null)).map((s, i) =>
-          s ? <StyleCard key={s.style_id} s={s} loud={sound === s.style_id} onSound={(on) => setSound(on ? s.style_id : null)} /> : <li key={i} aria-busy className="card-lift aspect-[9/16] animate-pulse rounded-[18px]" />,
-        )}
+        {styles.map((s) => (
+          <StyleCard key={s.style_id} s={s} loud={sound === s.style_id} onSound={(on) => setSound(on ? s.style_id : null)} />
+        ))}
       </ul>
     </section>
   );
@@ -276,7 +245,7 @@ function Preview({ src, poster, label, loud, onSound }: { src: string; poster: s
         aria-label={loud ? 'Mute' : 'Unmute'}
         aria-pressed={loud}
         onClick={() => onSound(!loud)}
-        className="absolute bottom-2.5 right-2.5 grid size-9 place-items-center rounded-full bg-black/45 text-white backdrop-blur-md transition-[background-color,transform] hover:bg-black/65 active:scale-90"
+        className="absolute bottom-2.5 right-2.5 grid size-10 place-items-center rounded-full bg-black/45 lg:size-9 text-white backdrop-blur-md transition-[background-color,transform] hover:bg-black/65 active:scale-90"
       >
         {loud ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
       </button>
@@ -328,7 +297,7 @@ function StyleCard({ s, loud, onSound }: { s: Style; loud: boolean; onSound: (on
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-2.5">
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-col justify-between gap-x-2 sm:flex-row sm:items-baseline">
           <p className="truncate text-[14.5px] font-medium">{card?.name ?? s.name}</p>
           {card && <span className="truncate text-[11px] text-muted">{card.tag}</span>}
         </div>
@@ -337,7 +306,7 @@ function StyleCard({ s, loud, onSound }: { s: Style; loud: boolean; onSound: (on
           type="button"
           onClick={copy}
           aria-label={`Copy the style name ${s.style_id}`}
-          className="mt-auto flex h-8 w-full items-center gap-2 rounded-full bg-white/[.05] pl-3 pr-1.5 text-left shadow-rim transition-colors hover:bg-white/[.09]"
+          className="tap mt-auto flex h-8 w-full items-center gap-2 rounded-full bg-white/[.05] pl-3 pr-1.5 text-left shadow-rim transition-colors hover:bg-white/[.09]"
         >
           <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/70">{s.style_id}</span>
           <span className={cx('flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium', copied ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/[.1] text-primary')}>
@@ -360,8 +329,26 @@ function History({ rows }: { rows: HistoryRow[] }) {
     <section aria-labelledby="history-h">
       <h2 id="history-h" className="text-[20px] font-semibold">Credit history</h2>
       {rows.length ? (
-        <div className="card-lift mt-4 overflow-x-auto rounded-[20px]">
-          <table className="w-full min-w-[520px] text-left text-[13.5px]">
+        <>
+        {/* Phones: one row per change, so nothing scrolls sideways. */}
+        <ul className="card-lift mt-4 divide-y divide-line rounded-[20px] text-[13.5px] sm:hidden">
+          {rows.map((r, i) => (
+            <li key={i} className="flex items-start justify-between gap-4 px-4 py-3">
+              <div className="min-w-0">
+                <p className="break-words">
+                  {KIND[r.kind]} {r.note && <span className="text-secondary">· {r.note}</span>}
+                </p>
+                <p className="mt-0.5 text-[12.5px] text-muted">{day(r.at)}</p>
+              </div>
+              <div className="shrink-0 text-right tabular-nums">
+                <p className={cx('font-medium', r.delta > 0 ? 'text-emerald-300' : 'text-primary')}>{r.delta > 0 ? `+${r.delta}` : r.delta}</p>
+                <p className="mt-0.5 text-[12.5px] text-muted">Balance {r.balance_after}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="card-lift mt-4 hidden overflow-x-auto rounded-[20px] sm:block">
+          <table className="w-full text-left text-[13.5px]">
             <thead className="text-muted">
               <tr>
                 <th scope="col" className="px-4 py-3 font-normal">Date</th>
@@ -386,6 +373,7 @@ function History({ rows }: { rows: HistoryRow[] }) {
             </tbody>
           </table>
         </div>
+        </>
       ) : (
         <p className="mt-3 text-[14px] text-secondary">Nothing yet.</p>
       )}
@@ -426,7 +414,7 @@ function Edits({ edits, refundDays, onChange }: { edits: Edit[]; refundDays: num
             return (
               <li key={e.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px]">
-                  <span className="min-w-0 flex-1 truncate font-medium">{e.video_name || 'Video'}</span>
+                  <span className="w-full min-w-0 truncate font-medium sm:w-auto sm:flex-1">{e.video_name || 'Video'}</span>
                   <span className="text-secondary">{name}</span>
                   <span className="tabular-nums text-secondary">{Math.round(Number(e.duration_s))} s</span>
                   <span className="tabular-nums text-secondary">{e.credits} credit{e.credits === 1 ? '' : 's'}</span>
@@ -483,7 +471,7 @@ function RefundForm({ editId, onDone, onCancel }: { editId: string; onDone: () =
 function Invite({ referral, bonus }: { referral: { link: string; joined: number }; bonus: { referral: number; referral_cap: number } }) {
   const { copied, copy } = useCopy();
   return (
-    <section aria-labelledby="invite-h" className="card-lift rounded-[24px] p-6">
+    <section aria-labelledby="invite-h" className="card-lift rounded-[24px] p-5 sm:p-6">
       <h2 id="invite-h" className="flex items-center gap-2 text-[17px] font-semibold">
         <Gift size={17} className="text-accent" aria-hidden /> Invite friends, get credits
       </h2>

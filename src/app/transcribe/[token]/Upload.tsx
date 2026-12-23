@@ -35,7 +35,7 @@ export function Upload({ token }: { token: string }) {
     try {
       // Loaded only here: it reads the video with the browser's own decoders.
       const { requestTranscript } = await import('../../../lib/transcript');
-      const transcript = await requestTranscript(file, { language: slot.language || 'auto', accuracy: 'fast', prompt: slot.prompt || undefined }, stage, new AbortController().signal);
+      const transcript = await requestTranscript(file, { language: slot.language || 'auto', accuracy: 'fast', prompt: slot.prompt || undefined, token }, stage, new AbortController().signal);
       const r = await fetch(`/api/audio-transcripts/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ transcript }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.error ?? `Saving the words failed (${r.status}).`);
@@ -51,7 +51,7 @@ export function Upload({ token }: { token: string }) {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-bg p-5 text-primary">
+    <main className="grid h-dvh place-items-center overflow-y-auto bg-bg p-5 text-primary">
       <div className="glass w-full max-w-md space-y-5 rounded-panel p-6">
         <div className="space-y-1.5">
           <p className="text-xs font-semibold uppercase tracking-wider text-secondary">Reelthetic</p>

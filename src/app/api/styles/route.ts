@@ -11,9 +11,8 @@ export const runtime = 'nodejs';
 
 export const GET = handle(async (request: Request) => {
   const user = await requireUser(request);
-  const styles = await listStyles();
-  if (!creditsEnabled()) return Response.json({ styles }, { headers: { 'Cache-Control': 'no-store' } });
-  const [levels, unlocked] = await Promise.all([styleLevels(), unlockedStyles(user.id)]);
+  if (!creditsEnabled()) return Response.json({ styles: await listStyles() }, { headers: { 'Cache-Control': 'no-store' } });
+  const [styles, levels, unlocked] = await Promise.all([listStyles(), styleLevels(), unlockedStyles(user.id)]);
   return Response.json(
     {
       styles: styles.map((s) => ({

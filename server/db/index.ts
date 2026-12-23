@@ -1,17 +1,13 @@
 /**
  * The app's database: Postgres on Supabase, schema `reelthetic`. Connects with DATABASE_URL (the
  * project's transaction pooler). The tables are created in Supabase by the `reelthetic_init` migration;
- * the old SQLite migrations in ./migrations are kept only as history.
+ * migrations 005 and later in ./migrations are run by hand on top (001 to 004 are the old SQLite ones, kept as history).
  *
  * Queries keep SQLite-style `?` placeholders; they become $1, $2… here. Inside `tx`, the helpers use
  * the transaction's connection automatically.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { join } from 'node:path';
 import postgres from 'postgres';
-
-/** Local scratch space (temporary files while preparing media). Nothing lasting is kept here. */
-export const DATA_DIR = process.env.DATA_DIR || join(process.cwd(), '.data');
 
 type Sql = postgres.Sql;
 type Param = string | number | bigint | boolean | null | Uint8Array;

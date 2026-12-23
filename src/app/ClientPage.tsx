@@ -1,10 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import Root from '../Root';
 import type { Route } from '../lib/router';
-
-// Rendered only in the browser: the stores read localStorage as soon as they load.
-const Root = dynamic(() => import('../Root'), { ssr: false });
 
 export function ClientPage({ route }: { route: Route }) {
   return <Root route={route} />;

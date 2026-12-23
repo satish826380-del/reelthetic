@@ -24,17 +24,17 @@ export default function PricingPage() {
   return (
     <div className="h-[100dvh] overflow-y-auto bg-bg text-primary">
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-4 md:px-6">
-        <Link href="/" rel="home" className="rounded-md text-[23px]">
+        <Link href="/" rel="home" className="tap inline-flex items-center rounded-md text-[23px]">
           <Wordmark />
         </Link>
         <Link href="/app" className="btn-ghost h-9 px-3 !text-[14px]">Dashboard</Link>
       </nav>
 
       <main className="mx-auto max-w-[1100px] px-4 pb-20 pt-6 md:px-6">
-        <p className="mb-3 inline-flex items-center rounded-full bg-accent/15 px-3 py-1 text-[13px] font-medium text-accent">
+        <p className="mb-3 inline-flex items-center rounded-[14px] bg-accent/15 sm:rounded-full px-3 py-1 text-[13px] font-medium text-accent">
           Ready-made styles: Claude edits in one go, with less trial and error and fewer tokens
         </p>
-        <h1 className="text-[32px] font-semibold tracking-tight md:text-[42px]">Pricing</h1>
+        <h1 className="text-[32px] font-semibold leading-tight tracking-tight md:text-[42px]">Pricing</h1>
         <p className="mt-2 max-w-[640px] text-[15px] leading-relaxed text-secondary">
           Claude edits your video in the chat and sends the finished reel back. 1 credit covers up to {SECONDS_PER_CREDIT} seconds of
           video, rounded up, and one edit can be up to {MAX_SECONDS / 60} minutes ({maxCredits} credits). A 45-second video costs 2
@@ -48,7 +48,7 @@ export default function PricingPage() {
         <h2 className="mt-10 text-[20px] font-semibold">Monthly plans</h2>
         <ul className="mt-4 grid gap-4 md:grid-cols-3">
           {plans.map((p) => (
-            <li key={p.id} className="card-lift flex flex-col rounded-[24px] p-6">
+            <li key={p.id} className="card-lift flex flex-col rounded-[24px] p-5 sm:p-6">
               <h3 className="text-[17px] font-semibold">{p.name}</h3>
               <p className="mt-3 text-[36px] font-semibold leading-none">
                 {inr(p.price_inr)}
@@ -66,7 +66,7 @@ export default function PricingPage() {
         </ul>
 
         <h2 className="mt-10 text-[20px] font-semibold">Top-up</h2>
-        <div className="card-lift mt-4 flex flex-col gap-3 rounded-[24px] p-6 md:flex-row md:items-center md:justify-between">
+        <div className="card-lift mt-4 flex flex-col gap-3 rounded-[24px] p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-[28px] font-semibold leading-none">{inr(topup.price_inr)} <span className="text-[15px] font-normal text-secondary">once</span></p>
             <p className="mt-2 text-[14px] text-secondary">
@@ -79,13 +79,13 @@ export default function PricingPage() {
 
         <h2 className="mt-10 text-[20px] font-semibold">Premium styles</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="card-lift rounded-[24px] p-6">
+          <div className="card-lift rounded-[24px] p-5 sm:p-6">
             <h3 className="text-[17px] font-semibold">One style</h3>
             <p className="mt-3 text-[28px] font-semibold leading-none">{inr(PRICING.unlock.single_inr)} <span className="text-[15px] font-normal text-secondary">once</span></p>
             <p className="mt-2 text-[14px] text-secondary">Unlock one premium style forever. Edits in it still use credits as normal.</p>
             <button type="button" disabled className="btn-outline mt-5 h-10 px-5 !text-[14px]">Coming soon</button>
           </div>
-          <div className="card-lift rounded-[24px] p-6">
+          <div className="card-lift rounded-[24px] p-5 sm:p-6">
             <h3 className="text-[17px] font-semibold">All premium styles</h3>
             <p className="mt-3 text-[28px] font-semibold leading-none">{inr(PRICING.unlock.bundle_inr)} <span className="text-[15px] font-normal text-secondary">once</span></p>
             <p className="mt-2 text-[14px] text-secondary">

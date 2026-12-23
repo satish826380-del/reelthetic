@@ -386,6 +386,6 @@ function run(cmd: string, args: string[], log = false): Promise<string> {
     p.on('error', (e: NodeJS.ErrnoException) =>
       reject(e.code === 'ENOENT' ? new TranscribeError(`${cmd} isn’t installed on the server. Install ffmpeg and try again.`, 500, 'no-ffmpeg') : e),
     );
-    p.on('close', (code) => (code === 0 ? resolve((log ? err : out).trim()) : reject(new TranscribeError(`${cmd} failed: ${err.trim().slice(-300)}`, 500))));
+    p.on('close', (code) => (code === 0 ? resolve((log ? err : out).trim()) : (console.error(`[transcribe] ${cmd} failed:`, err.trim().slice(-300)), reject(new TranscribeError('The sound in this file couldn’t be read.', 500)))));
   });
 }

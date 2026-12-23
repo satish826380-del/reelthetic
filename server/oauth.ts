@@ -80,7 +80,7 @@ function okRedirect(uri: string) {
 
 export async function registerClient(body: unknown): Promise<Client & { client_id_issued_at: number; token_endpoint_auth_method: 'none'; grant_types: string[]; response_types: string[] }> {
   const b = (body ?? {}) as { redirect_uris?: unknown; client_name?: unknown };
-  const uris = Array.isArray(b.redirect_uris) ? b.redirect_uris.filter((u): u is string => typeof u === 'string') : [];
+  const uris = Array.isArray(b.redirect_uris) ? b.redirect_uris.filter((u): u is string => typeof u === 'string' && u.length <= 2000) : [];
   if (!uris.length || uris.length > 10) throw new OAuthError(400, 'invalid_redirect_uri', 'Give 1 to 10 redirect_uris.');
   const bad = uris.find((u) => !okRedirect(u));
   if (bad) throw new OAuthError(400, 'invalid_redirect_uri', `Redirect URIs must be https (or http on localhost): ${bad}`);
@@ -113,7 +113,10 @@ export class OAuthError extends HttpError {
 }
 
 export const oauthErrorResponse = (e: unknown) => {
-  if (e instanceof OAuthError) return Response.json({ error: e.code, error_description: e.message }, { status: e.status, headers: { 'Cache-Control': 'no-store' } });
+  if (e instanceof HttpError) {
+    const headers = { 'Cache-Control': 'no-store', ...(e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {}) };
+    return Response.json({ error: e instanceof OAuthError ? e.code : 'invalid_request', error_description: e.message }, { status: e.status, headers });
+  }
   console.error(e);
   return Response.json({ error: 'server_error' }, { status: 500 });
 };
