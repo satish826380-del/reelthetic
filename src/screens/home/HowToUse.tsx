@@ -29,7 +29,7 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
   const [styleId, setStyleId] = useState((PLAYABLE_STYLES.find((s) => s.id === 'r1-blue-depth-word') ?? PLAYABLE_STYLES[0]).id);
   const [copied, setCopied] = useState(false);
   const style = PLAYABLE_STYLES.find((s) => s.id === styleId) ?? PLAYABLE_STYLES[0];
-  const prompt = `Edit this video in Reelthetic style ${style.id}`;
+  const prompt = style.fromScript ? `Make a video from this script in Reelthetic style ${style.id}` : `Edit this video in Reelthetic style ${style.id}`;
 
   const copy = async () => {
     try {
@@ -109,7 +109,9 @@ export function HowToUse({ onStart }: { onStart: () => void }) {
             </button>
           </div>
           <p className="text-[13px] leading-relaxed text-white/50">
-            Send it with your video attached. If Claude sends you a link, open it and pick the same video, so it can hear the words.
+            {style.fromScript
+              ? 'Paste your script under it. This style needs no video.'
+              : 'Send it with your video attached. If Claude sends you a link, open it and pick the same video, so it can hear the words.'}
           </p>
         </div>
       </div>

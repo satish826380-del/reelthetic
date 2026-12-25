@@ -126,7 +126,7 @@ export function Bento({ onStart }: { onStart: () => void }) {
             <p className="flex items-center gap-2 text-[13px] text-ink/50">
               <MessageSquareText size={15} aria-hidden /> You
             </p>
-            <p className="mt-1 text-[16px]">Edit this video in the {a.name} style.</p>
+            <p className="mt-1 text-[16px]">Edit this video in the {(PLAYABLE_STYLES.find((s) => !s.fromScript) ?? a).name} style.</p>
             <p className="mt-3 flex items-center gap-2 text-[13px] text-ink/50">
               <Wand2 size={15} aria-hidden /> Claude
             </p>
