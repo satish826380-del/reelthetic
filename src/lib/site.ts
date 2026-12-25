@@ -3,3 +3,6 @@ export const SITE_URL = 'https://reelthetic.com';
 
 /** Its first address. Claude connections made there keep working, so only its pages move (see next.config.ts). */
 export const OLD_HOST = 'reelthetic.vercel.app';
+
+/** Where people write for help, refunds and privacy requests. Shown on /help, /privacy and /terms. */
+export const SUPPORT_EMAIL = 'satish805441@gmail.com';

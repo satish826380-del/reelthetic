@@ -184,6 +184,7 @@ export function Home() {
                 <FooterLink onClick={to('features')}>Features</FooterLink>
                 <FooterLink onClick={to('how')}>How it works</FooterLink>
                 <FooterLink onClick={to('faq')}>Questions</FooterLink>
+                <Link href="/help" className="tap inline-flex items-center text-white/85 hover:text-white">Help</Link>
               </FooterCol>
               <FooterCol title="Styles">
                 <FooterLink onClick={to('looks')}>Watch a style</FooterLink>

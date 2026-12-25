@@ -44,7 +44,7 @@ const config: NextConfig = {
   // connections made there are tied to that address and would be refused on another.
   redirects: async () => [
     { source: '/', has: [onOldHost], destination: SITE_URL, permanent: true },
-    { source: '/:page(pricing|privacy|terms|app)', has: [onOldHost], destination: `${SITE_URL}/:page`, permanent: true },
+    { source: '/:page(pricing|help|privacy|terms|app)', has: [onOldHost], destination: `${SITE_URL}/:page`, permanent: true },
     { source: '/:page(signin|signup)', has: [onOldHost], missing: connecting, destination: `${SITE_URL}/:page`, permanent: true },
   ],
   headers: async () => [

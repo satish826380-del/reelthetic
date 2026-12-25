@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="23 December 2026">
+    <LegalPage title="Privacy Policy" updated="25 December 2026">
       <Part title="What we keep">
         <ul>
           <li><b>Your account:</b> your name and email address. You sign in with Google, which gives us your name, email address and profile picture. We never see your Google password, and we don’t ask for access to your Gmail, Drive or anything else.</li>
@@ -22,6 +22,13 @@ export default function PrivacyPage() {
       </Part>
       <Part title="What we don’t keep">
         <p>Your videos are not uploaded to Reelthetic. Claude edits them in your chat. For a transcript, only the sound is sent to us. It is turned into text and then dropped.</p>
+      </Part>
+      <Part title="How long we keep it">
+        <ul>
+          <li><b>The sound of your video:</b> only while it is being turned into text.</li>
+          <li><b>Claude’s sign-in to Reelthetic:</b> it runs out after 30 days without use, and is then removed.</li>
+          <li><b>Everything else listed above,</b> including transcripts: until you ask us to delete it or your account. We don’t delete it automatically.</li>
+        </ul>
       </Part>
       <Part title="What we use it for">
         <p>To sign you in, count your credits, edit in the style you picked, answer refund requests, and protect the site from misuse. We don’t sell your data or use it for advertising. Information from Google is used only to sign you in and show your name.</p>

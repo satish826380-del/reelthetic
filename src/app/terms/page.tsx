@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" updated="23 December 2026">
+    <LegalPage title="Terms of Service" updated="25 December 2026">
       <Part title="What Reelthetic does">
         <p>Reelthetic gives Claude editing styles, so it can edit the videos you send it in a chat. You need your own Claude account, and Claude’s own terms apply to it.</p>
       </Part>
