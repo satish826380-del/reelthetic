@@ -24,6 +24,7 @@ const card = (id: string, name: string, tag: string, blurb: string): StyleCard =
 
 // The newest styles come first (Map story is kept last): this order is the order on the home page and the dashboard.
 export const STYLE_CARDS: StyleCard[] = [
+  { ...card('r16-paper-rip', 'Paper rip', 'True stories · history', 'Your script becomes a ripped-paper film: newsprint photos, torn edges, ransom-note words and one object in full colour that a hand rips out and puts back at the end. No filming needed.'), fromScript: true },
   { ...card('r10-paper-cutout', 'Paper cut-out', 'Explainers · stories', 'Your script becomes a collage film: torn paper, white-outlined photo cut-outs, a camera that travels through the layers and captions that write themselves. No filming needed.'), fromScript: true },
   card('r8-white-canvas-ui', 'White canvas', 'Explainers · how-to', 'You stay on screen while clean app demos play out above or beside you, with gliding layouts and captions that travel with you.'),
   card('r6-chest-neon-cards', 'Neon cards', 'Finance · tips', 'Wide uppercase chest headlines in red or cyan glow, purple number cards, neon icons and a red background pulse.'),
