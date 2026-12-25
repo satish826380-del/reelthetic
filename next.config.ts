@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { OLD_HOST, SITE_URL } from './src/lib/site';
 
 const dev = process.env.NODE_ENV === 'development';
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : '';
@@ -30,11 +31,22 @@ const safe = [
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()' },
 ];
 
+const onOldHost = { type: 'host' as const, value: OLD_HOST.replaceAll('.', '\\.') };
+/** Someone connecting Claude on the old address has to finish signing in there: these mark that they are on the way. */
+const connecting = ['next', 'code', 'error'].map((key) => ({ type: 'query' as const, key }));
+
 const config: NextConfig = {
   // A separate build folder (e.g. for benchmarks) so it doesn't replace a running server's build.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   devIndicators: false,
   poweredByHeader: false,
+  // Pages of the old address move to the new one. Its /api, /oauth, /.well-known and sounds must stay: Claude
+  // connections made there are tied to that address and would be refused on another.
+  redirects: async () => [
+    { source: '/', has: [onOldHost], destination: SITE_URL, permanent: true },
+    { source: '/:page(pricing|privacy|terms|app)', has: [onOldHost], destination: `${SITE_URL}/:page`, permanent: true },
+    { source: '/:page(signin|signup)', has: [onOldHost], missing: connecting, destination: `${SITE_URL}/:page`, permanent: true },
+  ],
   headers: async () => [
     { source: '/:path*', headers: safe },
     // The consent page sets its own, stricter policy, which must also allow going back to Claude.

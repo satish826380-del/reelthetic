@@ -13,7 +13,7 @@ import { chromium } from 'playwright-core';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = join(here, '../../public/guide');
-const origin = process.argv.slice(2).find((a) => a.startsWith('https://')) ?? 'https://reelthetic.vercel.app';
+const origin = process.argv.slice(2).find((a) => a.startsWith('https://')) ?? 'https://reelthetic.com';
 const stills = process.argv.includes('--stills') ? process.argv[process.argv.indexOf('--stills') + 1] : null;
 const FPS = 20;
 const DEVICES = {

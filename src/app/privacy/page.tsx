@@ -2,7 +2,11 @@
 import type { Metadata } from 'next';
 import { Contact, LegalPage, Part } from '../../components/LegalPage';
 
-export const metadata: Metadata = { title: 'Privacy Policy · Reelthetic' };
+export const metadata: Metadata = {
+  title: 'Privacy Policy · Reelthetic',
+  description: 'What Reelthetic keeps about you, what it doesn’t, and who helps run it. Your videos are not uploaded to Reelthetic.',
+  alternates: { canonical: '/privacy' },
+};
 
 export default function PrivacyPage() {
   return (

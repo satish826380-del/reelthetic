@@ -8,12 +8,12 @@ import {
   bonusClaimed, bonusEnabled, creditHistory, creditsEnabled, creditStatus, PRICING, recentEdits, referralInfo, REFUND_DAYS, unlockedStyles,
 } from '../../../../server/credits.ts';
 import { publicOrigin } from '../../../../server/oauth.ts';
+import { SITE_URL } from '../../../lib/site';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Where the site is live. Claude connects from the internet, so a copy running on this computer shows this address. */
-const LIVE_ORIGIN = 'https://reelthetic.vercel.app';
+/** Claude connects from the internet, so a copy running on this computer shows the live site's address. */
 const isLocal = (origin: string) => /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(new URL(origin).hostname);
 
 const NO_STORE = { headers: { 'Cache-Control': 'no-store' } };
@@ -21,7 +21,7 @@ const NO_STORE = { headers: { 'Cache-Control': 'no-store' } };
 export const GET = handle(async (request: Request) => {
   const user = await requireUser(request);
   const origin = publicOrigin(request);
-  const mcp_url = `${isLocal(origin) ? LIVE_ORIGIN : origin}/api/mcp`;
+  const mcp_url = `${isLocal(origin) ? SITE_URL : origin}/api/mcp`;
   // Before credits are switched on there is nothing to show but how to connect Claude.
   if (!creditsEnabled()) return Response.json({ credits: false, mcp_url, pricing: PRICING }, NO_STORE);
 

@@ -15,7 +15,11 @@ import { Wordmark } from '../../components/Wordmark';
 import { cx } from '../../lib/utils';
 import { MAX_SECONDS, PRICING, SECONDS_PER_CREDIT } from '../../../server/credits.ts';
 
-export const metadata: Metadata = { title: 'Pricing · Reelthetic' };
+export const metadata: Metadata = {
+  title: 'Pricing · Reelthetic',
+  description: 'Reelthetic plans and credits: start free, then pick a monthly plan by how many reels you post. One credit covers up to 30 seconds of video.',
+  alternates: { canonical: '/pricing' },
+};
 
 const inr = (n: number) => `₹${n}`;
 /** Minutes of video a number of credits covers, at 30 s per credit. */

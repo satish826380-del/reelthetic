@@ -3,7 +3,11 @@ import type { Metadata } from 'next';
 import { Contact, LegalPage, Part } from '../../components/LegalPage';
 import { MAX_SECONDS, PRICING, REFUND_DAYS, SECONDS_PER_CREDIT } from '../../../server/credits.ts';
 
-export const metadata: Metadata = { title: 'Terms of Service · Reelthetic' };
+export const metadata: Metadata = {
+  title: 'Terms of Service · Reelthetic',
+  description: 'The rules for using Reelthetic: your account, your videos, credits, plans and refunds.',
+  alternates: { canonical: '/terms' },
+};
 
 export default function TermsPage() {
   return (
