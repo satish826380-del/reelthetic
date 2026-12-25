@@ -25,6 +25,12 @@ export function parseSfxRef(text: string) {
     });
 }
 
+/** A preset's list of sound events. Styles with their own engine keep a table of levels there instead: nothing to link. */
+const sfxEvents = (preset: Record<string, unknown>) => {
+  const events = (preset.sfx as { events?: unknown } | undefined)?.events;
+  return Array.isArray(events) ? (events as Record<string, unknown>[]) : [];
+};
+
 /**
  * Replaces every sound file name in a preset (`sfx.events[].file`, or `sfx.files.<role>`) with sfx ids. The original text is kept as
  * `file_original`; combined sounds ("A + B") become arrays, and "(first N s)" becomes `trim_s`.
@@ -32,7 +38,7 @@ export function parseSfxRef(text: string) {
  */
 export async function linkPresetSfx(preset: Record<string, unknown>) {
   const unmatched = new Set<string>();
-  const events = (preset.sfx as { events?: Record<string, unknown>[] } | undefined)?.events ?? [];
+  const events = sfxEvents(preset);
   for (const ev of events) {
     if (typeof ev.file !== 'string') continue;
     const parts = parseSfxRef(ev.file);
@@ -111,9 +117,9 @@ export const styleExists = async (id: string) => !!await one('SELECT 1 FROM styl
  * Parts of a preset left out of what the model is sent, to save tokens:
  *   - where the style came from (references, measurements, its history, notes comparing it to other styles), not how to edit;
  *   - preset_id, version and style_name, which the reply already carries next to the preset;
- *   - `requires` (the tools the edit needs), which the connector instructions cover.
+ *   - `requires` (the tools the edit needs) and `engine` (its archive), which the connector covers.
  */
-const NOT_FOR_EDITING = ['preset_id', 'version', 'style_name', 'references_used', 'what_comes_from_where', 'relation_to_r2', 'requires', 'source', 'measured_reference', 'approved', 'changelog'];
+const NOT_FOR_EDITING = ['preset_id', 'version', 'style_name', 'references_used', 'what_comes_from_where', 'relation_to_r2', 'requires', 'engine', 'source', 'measured_reference', 'approved', 'changelog'];
 
 /**
  * A preset cut down to what building an edit needs, as compact JSON: provenance notes go, and each sound keeps
@@ -122,10 +128,10 @@ const NOT_FOR_EDITING = ['preset_id', 'version', 'style_name', 'references_used'
 export function compactPreset(preset: Record<string, unknown>): Record<string, unknown> {
   const out = structuredClone(preset);
   for (const k of NOT_FOR_EDITING) delete out[k];
-  const sfx = out.sfx as { events?: Record<string, unknown>[]; files?: Record<string, Record<string, unknown>>; measured_peak_s?: unknown } | undefined;
+  const sfx = out.sfx as { files?: Record<string, Record<string, unknown>>; measured_peak_s?: unknown } | undefined;
   // Each sound's peak time is in list_sfx (peak_s), so the preset's own copy of those numbers is not needed.
   if (sfx) delete sfx.measured_peak_s;
-  for (const ev of sfx?.events ?? []) if (ev.sfx_id) delete ev.file_original;
+  for (const ev of sfxEvents(out)) if (ev.sfx_id) delete ev.file_original;
   for (const f of Object.values(sfx?.files ?? {})) if (f?.sfx_id) delete f.file_original;
   return out;
 }
