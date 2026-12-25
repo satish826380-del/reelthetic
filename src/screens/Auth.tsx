@@ -14,8 +14,8 @@ type Mode = 'signin' | 'signup';
 
 /** What the page and the reel beside it say. The button does the same on both: Google knows who has an account. */
 const OPENING: Record<Mode, { scene: SceneId; say: string; title: string }> = {
-  signin: { scene: 'skyline', say: 'Good to see you again', title: 'Welcome back' },
-  signup: { scene: 'tunnel', say: 'Let’s make something good', title: 'Make your first reel' },
+  signin: { scene: 'night', say: 'Good to see you again', title: 'Welcome back' },
+  signup: { scene: 'dawn', say: 'Let’s make something good', title: 'Make your first reel' },
 };
 
 export function Auth({ mode }: { mode: Mode }) {
@@ -107,13 +107,29 @@ function GoogleMark() {
   );
 }
 
+/** Draws the scene in the panel's own shape, so nothing is stretched or cropped. */
 function Scene({ id, time }: { id: SceneId; time: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [size, setSize] = useState({ w: 620, h: 760 });
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el) return;
+    const fit = () => {
+      const { width, height } = el.getBoundingClientRect();
+      if (!width || !height) return;
+      // Sharp on most screens without painting more than about a million pixels each time.
+      const k = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1_000_000 / (width * height)));
+      setSize({ w: Math.round(width * k), h: Math.round(height * k) });
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
   useEffect(() => {
     const c = canvas.current?.getContext('2d');
-    if (c) drawScene(c, id, time, 620, 760);
-  }, [id, time]);
-  return <canvas ref={canvas} width={620} height={760} className="block size-full object-cover" />;
+    if (c) drawScene(c, id, time, size.w, size.h);
+  }, [id, time, size]);
+  return <canvas ref={canvas} width={size.w} height={size.h} className="block size-full object-cover" />;
 }
 
 /** A reel playing beside the button. */
@@ -122,7 +138,7 @@ function AuthReel({ scene, say }: { scene: SceneId; say: string }) {
   return (
     <aside aria-hidden className="relative h-[26dvh] min-h-[150px] shrink-0 overflow-hidden rounded-[24px] bg-black shadow-rim lg:order-last lg:h-full lg:rounded-[36px]">
       <div className="absolute inset-0"><Scene id={scene} time={2 + t} /></div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-black/20" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
       <p className="serif-title absolute inset-x-5 bottom-5 max-w-[12ch] break-words text-[clamp(30px,5.2vw,84px)] leading-[0.98] text-white lg:inset-x-10 lg:bottom-10">{say}</p>
     </aside>
   );
