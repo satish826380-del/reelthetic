@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { stylePath } from '../../data/stylePages';
 import { COLLECTIONS, PLAYABLE_STYLES, type Collection, type StyleCard } from '../../data/styles';
 import { cx } from '../../lib/utils';
+import { BuyStyle } from './BuyStyle';
 
 type Sort = 'Featured' | 'A–Z';
 
@@ -46,6 +47,8 @@ export function Library() {
   const section = useRef<HTMLElement>(null);
   /** The one video playing with sound (its file); every other stays muted. */
   const [sound, setSound] = useState<string | null>(null);
+  /** The style whose price card is open. */
+  const [buying, setBuying] = useState<string | null>(null);
 
   const q = query.trim().toLowerCase();
   const found = q ? search(q) : open ? open.examples.map(single) : [...FOLDED];
@@ -129,18 +132,24 @@ export function Library() {
       <ul aria-label="Styles" className={cx('mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4', dense && 'xl:grid-cols-5')}>
         {found.map(({ name, style, collection }, i) => (
           <motion.li key={collection?.id ?? style.video} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: Math.min(i, 8) * 0.035, ease: [0.16, 1, 0.3, 1] }}>
-            <StyleVideo style={style} name={name} tag={collection?.tag ?? style.tag} loud={sound === style.video} onSound={(on) => setSound(on ? style.video : null)}>
+            <StyleVideo style={style} name={name} tag={collection?.tag ?? style.tag} loud={sound === style.video} onSound={(on) => setSound(on ? style.video : null)} onBuy={() => setBuying(style.id)}>
               {collection && (
-                <button
-                  type="button"
-                  onClick={() => show(collection)}
-                  aria-label={`View more ${collection.name} videos`}
-                  className="btn-primary group/more h-8 w-full gap-1.5 !text-[13px] font-semibold"
-                >
-                  View more
-                  <span className="tnum rounded-full bg-white/25 px-1.5 text-[11px] leading-[18px]">{collection.examples.length}</span>
-                  <ArrowRight size={14} aria-hidden className="transition-transform group-hover/more:translate-x-1" />
-                </button>
+                <>
+                  {/* Stands where other cards have the style name to copy, so every card is the same height. */}
+                  <p className="tap flex h-8 items-center rounded-full bg-white/[.05] px-3 text-[12px] text-white/70 shadow-rim">
+                    <span className="truncate">{new Set(collection.examples.map((e) => e.id)).size} styles to pick from</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => show(collection)}
+                    aria-label={`View more ${collection.name} videos`}
+                    className="btn-primary group/more h-8 w-full gap-1.5 !text-[13px] font-semibold"
+                  >
+                    View more
+                    <span className="tnum rounded-full bg-white/25 px-1.5 text-[11px] leading-[18px]">{collection.examples.length}</span>
+                    <ArrowRight size={14} aria-hidden className="transition-transform group-hover/more:translate-x-1" />
+                  </button>
+                </>
               )}
             </StyleVideo>
           </motion.li>
@@ -148,12 +157,13 @@ export function Library() {
       </ul>
       {!found.length && <p className="py-16 text-center text-[14px] text-white/50">Nothing matches “{query}”.</p>}
 
+      {buying && <BuyStyle styleId={buying} onClose={() => setBuying(null)} />}
     </section>
   );
 }
 
-/** One example edit: plays muted while on screen, with its own sound button, and its skill name to copy (or `children` in its place). */
-function StyleVideo({ style, name, tag, loud, onSound, children }: { style: StyleCard; name: string; tag: string; loud: boolean; onSound: (on: boolean) => void; children?: ReactNode }) {
+/** One example edit: plays muted while on screen, with its own sound button, and its skill name to copy and a buy button (or `children` in its place). */
+function StyleVideo({ style, name, tag, loud, onSound, onBuy, children }: { style: StyleCard; name: string; tag: string; loud: boolean; onSound: (on: boolean) => void; onBuy: () => void; children?: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -213,18 +223,23 @@ function StyleVideo({ style, name, tag, loud, onSound, children }: { style: Styl
           <span className="truncate text-[11px] text-white/40">{tag}</span>
         </div>
         {children ?? (
-          <button
-            type="button"
-            onClick={copy}
-            aria-label={`Copy the style name ${style.id}`}
-            className="tap flex h-8 w-full items-center gap-2 rounded-full bg-white/[.05] pl-3 pr-1.5 text-left shadow-rim transition-colors hover:bg-white/[.09]"
-          >
-            <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/70">{style.id}</span>
-            <span className={cx('flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium', copied ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/[.1] text-primary')}>
-              {copied ? <Check size={12} /> : <Copy size={12} />}
-              {copied ? 'Copied' : 'Copy'}
-            </span>
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={copy}
+              aria-label={`Copy the style name ${style.id}`}
+              className="tap flex h-8 w-full items-center gap-2 rounded-full bg-white/[.05] pl-3 pr-1.5 text-left shadow-rim transition-colors hover:bg-white/[.09]"
+            >
+              <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-white/70">{style.id}</span>
+              <span className={cx('flex h-6 shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-medium', copied ? 'bg-emerald-400/20 text-emerald-200' : 'bg-white/[.1] text-primary')}>
+                {copied ? <Check size={12} /> : <Copy size={12} />}
+                {copied ? 'Copied' : 'Copy'}
+              </span>
+            </button>
+            <button type="button" onClick={onBuy} aria-haspopup="dialog" aria-label={`Buy ${name} for lifetime`} className="btn-primary h-8 w-full !text-[13px] font-semibold">
+              Buy for lifetime
+            </button>
+          </>
         )}
       </div>
     </div>
