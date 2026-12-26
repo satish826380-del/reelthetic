@@ -64,10 +64,10 @@ export function Hero({ onStart, onStyles, second }: { onStart: () => void; onSty
           </ul>
 
           <div className="flex flex-col gap-4 lg:items-start">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14.5px] lg:flex-nowrap text-white/70">
-              <span aria-hidden className="flex gap-1">
-                {PLAYABLE_STYLES.map((st) => (
-                  <img key={st.id} src={st.poster!} alt="" className="block size-7 rounded-[8px] object-cover ring-1 ring-white/15" />
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14.5px] text-white/70">
+              <span aria-hidden className="flex shrink-0 gap-1">
+                {PLAYABLE_STYLES.slice(0, 5).map((st) => (
+                  <img key={st.id} src={st.poster!} alt="" className="block size-7 shrink-0 rounded-[8px] object-cover ring-1 ring-white/15" />
                 ))}
               </span>
               <span>
