@@ -6,6 +6,7 @@
 import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { importSfx } from '../server/sfx.ts';
+import { writeSoundPack } from '../server/soundPack.ts';
 
 const AUDIO = /\.(mp3|wav|m4a|aac|ogg|flac|aif|aiff)$/i;
 const args = process.argv.slice(2);
@@ -36,4 +37,6 @@ for (const f of (await Promise.all(paths.map(files))).flat()) {
     console.error(`FAILED ${basename(f)}: ${(e as Error).message}`);
   }
 }
+// The zip people attach when Claude can't download the sounds itself: commit it with the new files.
+await writeSoundPack();
 process.exit(failed ? 1 : 0);

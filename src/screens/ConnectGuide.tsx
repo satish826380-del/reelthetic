@@ -6,6 +6,7 @@
  */
 import { Check, Copy, ExternalLink, Laptop, Plug, Smartphone, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { SOUND_PACK } from '../lib/site';
 import { cx } from '../lib/utils';
 
 type Device = 'laptop' | 'phone';
@@ -101,6 +102,10 @@ export function ConnectGuide({ url }: { url?: string }) {
                   <B>Create and edit files</B> and <B>Use the internet while making files</B>. Next to <B>Allowed websites</B>, press{' '}
                   <B>Manage</B>, paste this website and press <B>Add</B>.
                   <CopyLine text={host(url)} label="Copy the website to allow" />
+                  <p className="mt-2">
+                    <B>On Claude’s Free plan</B> there is no Allowed websites. Skip this: Claude gives you a link to upload the video’s sound, and you{' '}
+                    <a href={`/${SOUND_PACK}`} download className="text-accent-hover underline underline-offset-2">download the sound effects</a> and attach the zip in the chat.
+                  </p>
                   <video
                     src="/guide/allowed-website.mp4"
                     poster="/guide/allowed-website.jpg"

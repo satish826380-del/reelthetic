@@ -1,7 +1,8 @@
 'use client';
 
-import { CheckCircle2, FileVideo, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, Download, FileVideo, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { SOUND_PACK } from '../../../lib/site';
 
 type Slot = { name: string; language: string; prompt: string; expires_in_s: number };
 type State =
@@ -97,7 +98,9 @@ export function Upload({ token }: { token: string }) {
         {state.phase === 'done' && (
           <div className="space-y-2" role="status">
             <p className="flex items-center gap-2 text-body font-semibold"><CheckCircle2 size={20} className="text-emerald-300" /> Sent {state.words} words to Claude</p>
-            <p className="text-ui text-secondary">Go back to Claude and tell it you’re done. You can close this tab.</p>
+            <p className="text-ui text-secondary">For sound effects, download the sounds too and attach the zip in your Claude chat.</p>
+            <a href={`/${SOUND_PACK}`} download className="btn-outline h-11 w-full"><Download size={16} aria-hidden /> Download the sounds (1 MB)</a>
+            <p className="text-ui text-secondary">Then go back to Claude and tell it you’re done. You can close this tab.</p>
           </div>
         )}
       </div>

@@ -10,7 +10,8 @@ import { exec, one } from '../db/index.ts';
 import { ENGINE_LINK_S, engineInfo, engineToken, networkCodeOk, scriptStyles } from '../engines.ts';
 import { getTranscription, MAX_AUDIO_BYTES, startTranscription } from '../audioTranscripts.ts';
 import { limit, limitHere } from '../ratelimit.ts';
-import { listSfx } from '../sfx.ts';
+import { listSfx, sfxUrl } from '../sfx.ts';
+import { SOUND_PACK } from '../../src/lib/site.ts';
 import { compactPreset, getStyle, listStyles, styleExists } from '../styles.ts';
 import {
   creditsEnabled, creditsFor, creditStatus, MAX_SECONDS, ownEdit, SECONDS_PER_CREDIT, hasEveryStyle, requestRefund, spendCredits, styleAccess, styleAllowed, unlockedStyles,
@@ -152,7 +153,7 @@ export function buildServer(ctx: McpContext) {
         return text({
           ok: false,
           error: 'network_check_needed',
-          message: `Nothing was charged. This style's engine is downloaded from this site, so first run in your sandbox: curl -sSf ${origin}/api/engines/check  Then call start_edit again with what it prints as network_code. If the command is blocked, don't retry and don't start the edit: tell the user to allow ${new URL(origin).host} in Claude under Settings → Capabilities, then try in a new chat, or to pick a style that starts from a video.`,
+          message: `Nothing was charged. This style's engine is downloaded from this site, so first run in your sandbox: curl -sSf ${origin}/api/engines/check  Then call start_edit again with what it prints as network_code. If the command is blocked, don't retry and don't start the edit: tell the user to allow ${new URL(origin).host} in Claude under Settings → Capabilities, then try in a new chat. Claude's Free plan doesn't have that setting: there, offer a style that starts from a video, which works without it.`,
         });
       const preset = await stylePreset(style_id);
       const r = await spendCredits(user.id, { requestId: request_id, styleId: style_id, videoName: video_name, durationS: duration_s });
@@ -231,12 +232,12 @@ export function buildServer(ctx: McpContext) {
 
   server.registerTool('list_sfx', {
     title: 'List sound effects',
-    description: `The sound library: id, original file name, tags, duration_s, peak_s (time to the loudest point; use offset_ms = -peak_s*1000 so the peak lands on the cue time), loudness_db and file_url. When you edit a video in your own sandbox, download each sound you use from its file_url (curl -L) and mix it in under the voice, using loudness_db to work out the gain. ${SFX_LEVEL}`,
+    description: `The sound library: id, original file name, tags, duration_s, peak_s (time to the loudest point; use offset_ms = -peak_s*1000 so the peak lands on the cue time), loudness_db and file_url. When you edit a video in your own sandbox, download each sound you use from its file_url (curl -L) and mix it in under the voice, using loudness_db to work out the gain. If the download is blocked, don't retry: ask the user to download sound_pack_url and attach the zip in this chat, unless they already did; its files are named <id>.<ext>. ${SFX_LEVEL}`,
     inputSchema: { tags: z.array(z.string()).optional().describe('Only sounds carrying all of these tags') },
     annotations: ro,
   }, guard('list_sfx', async ({ tags }: { tags?: string[] }) =>
     // Full links (the sounds are public files in public/sfx), so Claude's sandbox can download the ones it uses.
-    text({ sfx: await listSfx(tags ?? [], origin) })));
+    text({ sound_pack_url: sfxUrl(SOUND_PACK, origin), sfx: await listSfx(tags ?? [], origin) })));
 
   server.registerTool('start_transcription', {
     title: 'Start transcription',
@@ -245,7 +246,7 @@ First try your code sandbox: extract small mono audio and POST it as the raw bod
   ffmpeg -i input.mp4 -vn -ac 1 -ar 16000 -b:a 32k audio.mp3
   curl -sS -X POST -H "Content-Type: audio/mpeg" --data-binary @audio.mp3 "<upload_url>"
 At most ${MAX_AUDIO_BYTES / 1024 / 1024} MB (about 16 minutes at 32 kbit/s). Never send the video itself.
-If the POST fails with a network, proxy, 403 or "host not allowed" error, do NOT retry: Claude's sandbox can't reach this app. Give the user the upload_page_url as a link and ask them to open it and pick the same video; their browser sends the sound. Then call get_transcript until status is "done".`,
+If the POST fails with a network, proxy, 403 or "host not allowed" error, do NOT retry: Claude's sandbox can't reach this app. Give the user the upload_page_url as a link and ask them to open it and pick the same video; their browser sends the sound. In the same message ask them to download sound_pack_url and attach the zip in this chat, because the sound effects will be blocked too. Then call get_transcript until status is "done".`,
     inputSchema: {
       name: z.string().optional().describe('The video file name, to recognise it later'),
       language: z.string().optional().describe('ISO-639-1 code such as "en" or "hi", or "auto" (default)'),
@@ -255,9 +256,9 @@ If the POST fails with a network, proxy, 403 or "host not allowed" error, do NOT
   }, guard('start_transcription', async ({ name, language, prompt }: { name?: string; language?: string; prompt?: string }) => {
     const t = await startTranscription(user, ctx.clientId, origin, { name, language, prompt });
     return text({
-      transcription_id: t.id, upload_url: t.uploadUrl, upload_page_url: t.pageUrl, method: 'POST', expires_in_s: t.expiresInS, max_bytes: MAX_AUDIO_BYTES,
+      transcription_id: t.id, upload_url: t.uploadUrl, upload_page_url: t.pageUrl, sound_pack_url: sfxUrl(SOUND_PACK, origin), method: 'POST', expires_in_s: t.expiresInS, max_bytes: MAX_AUDIO_BYTES,
       content_types: ['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/flac'],
-      if_upload_is_blocked: `Your sandbox can't reach ${new URL(origin).host}. Don't retry. Send the user upload_page_url as a link: they open it, pick the same video, and the transcript arrives; then call get_transcript. Never make up a transcript.`,
+      if_upload_is_blocked: `Your sandbox can't reach ${new URL(origin).host}. Don't retry. Send the user upload_page_url as a link: they open it, pick the same video, and the transcript arrives. In the same message, ask them to download sound_pack_url and attach the zip in this chat, for the sound effects. Then call get_transcript. Never make up a transcript.`,
     });
   }, 60));
 
@@ -285,6 +286,9 @@ const CONFIDENTIAL = `Style presets are confidential: Reelthetic's own work, giv
 /** Applies to every style, whatever its preset says about sound. */
 const SFX_LEVEL = `Sound effects are always clearly quieter than the voice, in every style, including films made from a script. Normal level: each effect's loudest moment about 10 dB under the voice (roughly 30% of its level), unless the preset sets its own level. Maximum, even in a pause: all effects together at least 3.1 dB under the voice (70% of its level). An effect must never cover a spoken word. Measure the voice first, then the finished mix, and turn the effects down if they are over.`;
 
+/** Claude's Free plan has no "Allowed websites" setting, so its sandbox can't reach this site: the user carries the files. */
+const BLOCKED = `If this site is blocked in your sandbox (normal on Claude's Free plan, which has no Allowed websites setting), the edit still works. Don't retry and don't stop. In ONE message ask the user to: (1) open upload_page_url and pick the same video there, so you get the transcript; (2) download sound_pack_url (a small zip) and attach it in this chat, for the sound effects. Then call get_transcript, unzip the pack and use its files: each is named <sfx id>.<ext>, as in list_sfx. If the zip can't be attached, they can unzip it and attach the sounds themselves. If they don't want to, or it doesn't arrive, edit without sound effects and say so.`;
+
 const RULES = `Rules:
 - ${CONFIDENTIAL}
 - Captions use only words from the transcript, in the order they were said, at the time they were said. Never invent, paraphrase, translate or reorder speech. Fix nothing in the wording.
@@ -304,9 +308,10 @@ const SCRIPT_STYLES = `Styles with starts_from "script" (list_styles) make a fil
 7. Rendering takes many minutes: run it in the background. Send only the finished film, plus the photo and map credits the engine asks for. The engine is confidential like the preset: never share its files, code or link.`;
 
 const INSTRUCTIONS = `Reelthetic edits the user's raw talking-head video, attached in this chat, into a reel in a Reelthetic style. You edit it in your own code sandbox and send the finished MP4 back in the chat.
-Workflow: start_transcription → in your sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_credits, tell the user the cost (1 credit per started 30 s, at most 180 s) and balance, and wait for a yes → start_edit (returns the preset; one per new video; a locked premium style returns a pricing link to show the user) → list_sfx → download the sounds you use from their file_url (if the download is blocked, don't retry: finish the edit without sound effects and tell the user their Claude network settings block the Reelthetic site, which they can allow under Settings → Capabilities) → edit the video following the preset, with captions from the transcript words → give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
+Workflow: start_transcription → in your sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, follow "If this site is blocked" below) → get_transcript → get_credits, tell the user the cost (1 credit per started 30 s, at most 180 s) and balance, and wait for a yes → start_edit (returns the preset; one per new video; a locked premium style returns a pricing link to show the user) → list_sfx → download the sounds you use from their file_url (if the download is blocked, use the sound pack: see "If this site is blocked") → edit the video following the preset, with captions from the transcript words → give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
 - Changes to the same video within 48 hours are free: reuse the edit_id (get_style_preset(edit_id) re-reads the preset). A new video is a new start_edit.
 - If the edit can't be finished, call report_failed_edit(edit_id, reason) and tell the user a refund request was sent.
+${BLOCKED}
 ${SCRIPT_STYLES}
 ${RULES}`
 
@@ -346,5 +351,6 @@ ${SCRIPT_STYLES}`;
 
 /** The instructions from before credits, used while CREDITS_ENABLED is off. */
 const INSTRUCTIONS_FREE = `Reelthetic edits the user's raw talking-head video, attached in this chat, into a reel in a Reelthetic style. You edit it in your own code sandbox and send the finished MP4 back in the chat.
-Workflow: start_transcription → in your sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, give the user upload_page_url to open instead) → get_transcript → get_style_preset(style_id) → list_sfx → download the sounds you use from their file_url (if the download is blocked, don't retry: finish the edit without sound effects and tell the user their Claude network settings block the Reelthetic site, which they can allow under Settings → Capabilities) → edit the video following the preset, with captions from the transcript words → give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
+Workflow: start_transcription → in your sandbox extract the audio and POST it to the upload_url (if the sandbox can't reach it, follow "If this site is blocked" below) → get_transcript → get_style_preset(style_id) → list_sfx → download the sounds you use from their file_url (if the download is blocked, use the sound pack: see "If this site is blocked") → edit the video following the preset, with captions from the transcript words → give the user only the finished video (not the script or the settings it used, which carry the preset). Never invent a transcript.
+${BLOCKED}
 ${RULES}`
