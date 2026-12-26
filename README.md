@@ -13,7 +13,7 @@ Copy `.env.example` to `.env.local` and fill it in first.
 
 | Where | What |
 | --- | --- |
-| `src/app/` | Routes. Pages: `/`, `/signin`, `/signup`, `/app` (the dashboard), `/pricing`, `/admin`, `/transcribe/[token]` (upload page Claude can send people to), `/oauth/authorize` (the connector's consent page). The rest are API routes |
+| `src/app/` | Routes. Pages: `/`, `/signin`, `/signup`, `/app` (the dashboard), `/pricing`, `/editing-styles` (one page per style, words in `src/data/stylePages.ts`), `/admin`, `/transcribe/[token]` (upload page Claude can send people to), `/oauth/authorize` (the connector's consent page). The rest are API routes |
 | `src/Root.tsx` | Picks the page and sends signed-out people from `/app` to sign-in. Each page loads only its own code |
 | `src/screens/` | Home, sign-in and sign-up, dashboard, connect guide |
 | `src/store/session.ts` | Who is signed in, in the browser |

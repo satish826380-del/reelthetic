@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Columns3, Columns4, Copy, Search, Volume2, VolumeX, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Link from 'next/link';
+import { stylePath } from '../../data/stylePages';
 import { COLLECTIONS, PLAYABLE_STYLES, type Collection, type StyleCard } from '../../data/styles';
 import { cx } from '../../lib/utils';
 
@@ -203,7 +205,11 @@ function StyleVideo({ style, name, tag, loud, onSound, children }: { style: Styl
       </div>
       <div className="space-y-2 px-2 pb-2 pt-2.5">
         <div className="flex flex-col justify-between gap-x-2 sm:flex-row sm:items-baseline">
-          <span className="truncate text-[15px] font-medium tracking-[-0.01em]">{name}</span>
+          {children ? (
+            <span className="truncate text-[15px] font-medium tracking-[-0.01em]">{name}</span>
+          ) : (
+            <Link href={stylePath(style.id)} className="truncate text-[15px] font-medium tracking-[-0.01em] underline-offset-2 hover:underline">{name}</Link>
+          )}
           <span className="truncate text-[11px] text-white/40">{tag}</span>
         </div>
         {children ?? (

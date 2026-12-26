@@ -11,6 +11,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
       <header className="mx-auto flex h-16 max-w-[760px] items-center justify-between px-4 md:px-6">
         <Link href="/" rel="home" className="tap inline-flex items-center gap-2 rounded-md text-[23px]"><Logo /><Wordmark /></Link>
         <nav aria-label="Help and legal" className="flex gap-1">
+          <Link href="/editing-styles" className="btn-ghost h-9 px-3 !text-[14px] max-sm:hidden">Styles</Link>
           <Link href="/help" className="btn-ghost h-9 px-3 !text-[14px]">Help</Link>
           <Link href="/privacy" className="btn-ghost h-9 px-3 !text-[14px]">Privacy</Link>
           <Link href="/terms" className="btn-ghost h-9 px-3 !text-[14px]">Terms</Link>

@@ -188,7 +188,7 @@ export function Home() {
               </FooterCol>
               <FooterCol title="Styles">
                 <FooterLink onClick={to('looks')}>Watch a style</FooterLink>
-                <FooterLink onClick={to('styles')}>All styles</FooterLink>
+                <Link href="/editing-styles" className="tap inline-flex items-center text-white/85 hover:text-white">All styles</Link>
               </FooterCol>
               <FooterCol title="Account">
                 {user ? (
